@@ -354,7 +354,7 @@ real <b>Gemini</b> brain. Every key stays in the Sprites gateway:
 <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="sky" id="sky" aria-hidden="true">
 <img class="skybg" src="/assets/sky.webp" alt="" fetchpriority="high">
-<img class="realplane" src="/assets/plane-cutout.webp" alt="">
+<img class="realplane" src="/assets/plane-cutout.webp?v=2" alt="">
 <div class="stars"></div><div class="moon">🌙</div><div class="sun"></div>
 <div class="cloud" style="top:16%;animation-duration:46s"></div>
 <div class="cloud" style="top:34%;animation-duration:64s;animation-delay:-28s;transform:scale(.7)"></div>
@@ -473,7 +473,31 @@ const CITY_POOL=[
 ['Cape Town','South Africa','Africa','⛰️','Table Mountain over two oceans.',75,'d',2,0],
 ['Sydney','Australia','Oceania','🎭','Harbour sails and surf beaches.',140,'d',0,1],
 ['Cairo','Egypt','Africa','🐪','Pyramids at the edge of a megacity.',50,'d',1,1],
-['Queenstown','New Zealand','Oceania','🏔️','Adventure capital on a mirror lake.',145,'d',2,1]];
+['Queenstown','New Zealand','Oceania','🏔️','Adventure capital on a mirror lake.',145,'d',2,1,
+['London','United Kingdom','Europe','🎡','Thames bridges, markets and museum days.',150,'e',0,0],
+['Athens','Greece','Europe','🏺','Acropolis views and lively Plaka streets.',90,'e',1,0],
+['Prague','Czechia','Europe','🏰','Charles Bridge, towers and old-town lanes.',85,'e',2,0],
+['Vienna','Austria','Europe','🎻','Palaces, coffee houses and classical music.',125,'e',0,1],
+['Budapest','Hungary','Europe','♨️','Thermal baths and Danube nights.',80,'e',1,1],
+['Reykjavik','Iceland','Europe','🌋','Colourful houses at the edge of wild Iceland.',160,'e',2,1],
+['Tokyo','Japan','Asia','🗼','Neon crossings, shrines and ramen alleys.',135,'f',0,0],
+['Seoul','South Korea','Asia','🏯','Palaces, markets and mountain views.',95,'f',1,0],
+['Hanoi','Vietnam','Asia','🛵','Old Quarter lakes and street-food mornings.',45,'f',2,0],
+['Kuala Lumpur','Malaysia','Asia','🌆','Twin Towers over hawker-stall streets.',60,'f',0,1],
+['Jaipur','India','Asia','🕌','Pink palaces and bazaar colours.',45,'f',1,1],
+['Tbilisi','Georgia','Asia','🍇','Old balconies, wine and fortress views.',55,'f',2,1],
+['Mexico City','Mexico','N. America','🌮','Grand avenues, museums and tacos al pastor.',70,'g',0,0],
+['San Francisco','USA','N. America','🌉','Fog, hills and the Golden Gate.',180,'g',1,0],
+['Vancouver','Canada','N. America','🏔️','Harbour city between ocean and peaks.',145,'g',2,0],
+['Buenos Aires','Argentina','S. America','💃','Tango, steak and colourful La Boca.',65,'g',0,1],
+['Cartagena','Colombia','S. America','🌺','Flower balconies in a Caribbean old town.',65,'g',1,1],
+['Toronto','Canada','N. America','🍁','CN Tower, islands and global food halls.',140,'g',2,1],
+['Zanzibar','Tanzania','Africa','🏝️','Stone Town lanes and turquoise water.',70,'h',0,0],
+['Nairobi','Kenya','Africa','🦒','City energy at the edge of safari country.',75,'h',1,0],
+['Petra','Jordan','Asia','🏜️','Rose-red Treasury carved in stone.',95,'h',2,0],
+['Auckland','New Zealand','Oceania','⛵','Harbour sails and volcanic cones.',135,'h',0,1],
+['Perth','Australia','Oceania','☀️','Sunny river city near white-sand beaches.',130,'h',1,1],
+['Muscat','Oman','Asia','🇴🇲','White buildings between mountains and sea.',105,'h',2,1]];
 function pickCities(n=6){
   const pool=[...CITY_POOL];
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));
@@ -485,7 +509,7 @@ function pickCities(n=6){
     if(!picked.includes(c))picked.push(c);}
   return picked;
 }
-const CITY_TR={Istanbul:['Türkiye','İki kıta, tek silüet.'],Antalya:['Türkiye','Eski şehir, şelaleler ve turkuaz deniz.'],Paris:['Fransa','Işık şehri, müzeler ve kafeler.'],Rome:['İtalya','Antik taşlar ve hayatının en iyi makarnası.'],Barcelona:['İspanya','Gaudí renkleri, tapas ve Akdeniz ışığı.'],Amsterdam:['Hollanda','Kanallar, bisikletler ve sıcak kafeler.'],Lisbon:['Portekiz','Tramvaylar, çiniler ve Tagus kıyısında tartlar.'],Kyoto:['Japonya','Tapınaklar, bambu koruları ve sakin bahçeler.'],Dubai:['BAE','Gökdelenler, çarşılar ve çöl akşamları.'],Bangkok:['Tayland','Tapınaklar, pazarlar ve sokak lezzetleri.'],Bali:['Endonezya','Pirinç terasları, sörf ve tapınak gün batımları.'],Cappadocia:['Türkiye','Peri bacaları ve gün doğumu balonları.'],Singapore:['Singapur','Hawker merkezleri ve süper ağaçların bahçe şehri.'],['New York']:['ABD','Beş bölge, sonsuz mahalleler.'],Banff:['Kanada','Kanada Kayalıkları\u2019nda turkuaz göller.'],['Rio de Janeiro']:['Brezilya','Sugarloaf Dağı altında Copacabana.'],Valparaiso:['Şili','Pasifik üstünde duvar resimli tepeler.'],Havana:['Küba','Pastel sokaklarda klasik arabalar ve salsa.'],Cusco:['Peru','Machu Picchu yolunda İnka başkenti.'],Marrakech:['Fas','Medine renkleri, baharatlar ve nane çayı.'],Melbourne:['Avustralya','Ara sokaklar, kahve ve sokak sanatı.'],['Cape Town']:['Güney Afrika','İki okyanus üstünde Masa Dağı.'],Sydney:['Avustralya','Liman yelkenleri ve sörf plajları.'],Cairo:['Mısır','Megakentin kıyısında piramitler.'],Queenstown:['Yeni Zelanda','Ayna gölde macera başkenti.']};
+const CITY_TR={Istanbul:['Türkiye','İki kıta, tek silüet.'],Antalya:['Türkiye','Eski şehir, şelaleler ve turkuaz deniz.'],Paris:['Fransa','Işık şehri, müzeler ve kafeler.'],Rome:['İtalya','Antik taşlar ve hayatının en iyi makarnası.'],Barcelona:['İspanya','Gaudí renkleri, tapas ve Akdeniz ışığı.'],Amsterdam:['Hollanda','Kanallar, bisikletler ve sıcak kafeler.'],Lisbon:['Portekiz','Tramvaylar, çiniler ve Tagus kıyısında tartlar.'],Kyoto:['Japonya','Tapınaklar, bambu koruları ve sakin bahçeler.'],Dubai:['BAE','Gökdelenler, çarşılar ve çöl akşamları.'],Bangkok:['Tayland','Tapınaklar, pazarlar ve sokak lezzetleri.'],Bali:['Endonezya','Pirinç terasları, sörf ve tapınak gün batımları.'],Cappadocia:['Türkiye','Peri bacaları ve gün doğumu balonları.'],Singapore:['Singapur','Hawker merkezleri ve süper ağaçların bahçe şehri.'],['New York']:['ABD','Beş bölge, sonsuz mahalleler.'],Banff:['Kanada','Kanada Kayalıkları\u2019nda turkuaz göller.'],['Rio de Janeiro']:['Brezilya','Sugarloaf Dağı altında Copacabana.'],Valparaiso:['Şili','Pasifik üstünde duvar resimli tepeler.'],Havana:['Küba','Pastel sokaklarda klasik arabalar ve salsa.'],Cusco:['Peru','Machu Picchu yolunda İnka başkenti.'],Marrakech:['Fas','Medine renkleri, baharatlar ve nane çayı.'],Melbourne:['Avustralya','Ara sokaklar, kahve ve sokak sanatı.'],['Cape Town']:['Güney Afrika','İki okyanus üstünde Masa Dağı.'],Sydney:['Avustralya','Liman yelkenleri ve sörf plajları.'],Cairo:['Mısır','Megakentin kıyısında piramitler.'],Queenstown:['Yeni Zelanda','Ayna gölde macera başkenti.'],London:['Birleşik Krallık','Thames köprüleri, pazarlar ve müze günleri.'],Athens:['Yunanistan','Akropolis manzarası ve canlı Plaka sokakları.'],Prague:['Çekya','Charles Köprüsü, kuleler ve eski şehir sokakları.'],Vienna:['Avusturya','Saraylar, kahvehaneler ve klasik müzik.'],Budapest:['Macaristan','Termal hamamlar ve Tuna geceleri.'],Reykjavik:['İzlanda','Vahşi İzlanda kıyısında renkli evler.'],Tokyo:['Japonya','Neon kavşaklar, tapınaklar ve ramen sokakları.'],Seoul:['Güney Kore','Saraylar, pazarlar ve dağ manzaraları.'],Hanoi:['Vietnam','Eski Mahalle gölleri ve sokak lezzetleri.'],['Kuala Lumpur']:['Malezya','Sokak lezzetleri üstünde İkiz Kuleler.'],Jaipur:['Hindistan','Pembe saraylar ve çarşı renkleri.'],Tbilisi:['Gürcistan','Eski balkonlar, şarap ve kale manzarası.'],['Mexico City']:['Meksika','Büyük caddeler, müzeler ve tacolar.'],['San Francisco']:['ABD','Sis, tepeler ve Golden Gate.'],Vancouver:['Kanada','Okyanus ile zirveler arasında liman şehri.'],['Buenos Aires']:['Arjantin','Tango, biftek ve renkli La Boca.'],Cartagena:['Kolombiya','Karayip eski şehrinde çiçekli balkonlar.'],Toronto:['Kanada','CN Kulesi, adalar ve dünya mutfakları.'],Zanzibar:['Tanzanya','Taş Şehir sokakları ve turkuaz deniz.'],Nairobi:['Kenya','Safari ülkesinin kıyısında şehir enerjisi.'],Petra:['Ürdün','Taşa oyulmuş gül kırmızısı Hazine.'],Auckland:['Yeni Zelanda','Liman yelkenleri ve volkanik tepeler.'],Perth:['Avustralya','Beyaz kumlu plajlara yakın güneşli nehir şehri.'],Muscat:['Umman','Dağlar ile deniz arasında beyaz binalar.']};
 function renderCities(){
   $('#cities').innerHTML=pickCities().map(([city,country,,ico,blurb,perDay,grid,col,row],i)=>
    `<button type="button" class="city" data-city="${esc(city)}" data-perday="${perDay}"
