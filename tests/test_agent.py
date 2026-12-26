@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 from agent import (Program, Store, build_brief, score_program, PineconeConnector,
-                   LLMConnector, chat_answer)  # noqa: E402
+                   LLMConnector, chat_answer, GEMINI_MODELS)  # noqa: E402
 
 
 def test_scoring_orders_fresh_high_reward_first(tmp_path=None):
@@ -60,10 +60,30 @@ def test_chat_local_retrieval_answers_from_data():
     assert llm.discover()["state"] == "unavailable"
 
 
+def test_chat_uses_llm_when_connector_answers():
+    import tempfile
+    store = Store(Path(tempfile.mkdtemp()) / "store.json")
+    store.upsert(Program(name="Alpha Program", reward_usd=10000, status="researching"))
+
+    class StubLLM(LLMConnector):
+        def complete(self, system, message):
+            assert "Alpha Program" in system  # grounded in live data
+            self.provider, self.model = "gemini", GEMINI_MODELS[0]
+            return "Work on Alpha Program first."
+
+    out = chat_answer(store, None, StubLLM(), "What first?",
+                      datetime(2026, 12, 26, tzinfo=timezone.utc))
+    assert out["mode"] == "llm:gemini"
+    assert "Alpha Program" in out["answer"]
+    # Retired model must never be first choice again (live 404, 2026-12-26).
+    assert "gemini-2.0-flash" not in GEMINI_MODELS
+
+
 if __name__ == "__main__":
     test_scoring_orders_fresh_high_reward_first()
     test_deadline_pressure_and_expiry()
     test_brief_totals_and_waiting()
     test_connector_honest_fallback()
     test_chat_local_retrieval_answers_from_data()
-    print("5/5 tests PASS")
+    test_chat_uses_llm_when_connector_answers()
+    print("6/6 tests PASS")

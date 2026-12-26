@@ -31,7 +31,7 @@ Locally:
 
 ```bash
 python3 app/server.py            # http://localhost:8080
-python3 tests/test_agent.py      # 4/4 tests
+python3 tests/test_agent.py      # 6/6 tests
 ```
 
 On a Sprite:
@@ -53,7 +53,8 @@ sprite-env services create --http-port 8080 -- python3 app/server.py
 | `GET /api/programs` | Watchlist with scores |
 | `POST /api/programs` | Add/update a program |
 | `POST /api/reminders` | Add a reminder |
-| `GET /api/connector` | Live Pinecone connector state |
+| `POST /api/chat` | Chat with the agent (Gemini via gateway, honest local fallback) |
+| `GET /api/connector` | Live Pinecone + LLM connector state, model, last error |
 | `GET /health` | Health check |
 
 ## Architecture
@@ -67,6 +68,8 @@ Sprite (persistent disk)
         │
         └─ HTTPS via Sprites gateway ─► Pinecone (embed + upsert brief memory)
            (credential held by Fly.io, never on the Sprite)
+           └─ HTTPS via Sprites gateway ─► Gemini chat (gemini-3.5-flash-lite,
+              free-tier model fallback chain, zero keys on the Sprite)
 ```
 
 ## Security

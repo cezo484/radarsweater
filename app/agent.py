@@ -237,6 +237,11 @@ class PineconeConnector:
 # ---------------------------------------------------------------- chat ----
 LLM_PROVIDERS = ("gemini", "openai", "anthropic", "cerebras", "ollama",
                  "fireworks", "parasail", "baseten", "opencode_console")
+# Verified live 2026-12-26 via the gateway: gemini-2.0-flash is retired
+# (HTTP 404) and gemini-3.1-pro-preview is quota-blocked on the free key
+# (HTTP 429); these flash-lite models answer on the free tier.
+GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-flash-lite-latest",
+                 "gemini-3.1-flash-lite")
 
 
 class LLMConnector:
@@ -252,6 +257,8 @@ class LLMConnector:
         self.base_url: str | None = None
         self.state = "unknown"
         self.detail = ""
+        self.model: str | None = None
+        self.last_error = ""
 
     def discover(self) -> dict:
         if self.state != "unknown":
@@ -283,7 +290,8 @@ class LLMConnector:
 
     def status(self) -> dict:
         return {"provider": self.provider, "state": self.state,
-                "detail": self.detail, "key_on_sprite": False}
+                "detail": self.detail, "key_on_sprite": False,
+                "model": self.model, "last_error": self.last_error}
 
     def complete(self, system: str, message: str) -> str | None:
         """Best-effort chat completion through the gateway. Returns None on
@@ -295,14 +303,35 @@ class LLMConnector:
         base = self.base_url.rstrip("/")
         try:
             if self.provider == "gemini":
-                url = base + "/v1beta/models/gemini-2.0-flash:generateContent"
-                body = {"systemInstruction": {"parts": [{"text": system}]},
-                        "contents": [{"parts": [{"text": message}]}]}
-                req = urllib.request.Request(url, data=json.dumps(body).encode(),
-                                             headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                    data = json.loads(resp.read().decode())
-                return data["candidates"][0]["content"]["parts"][0]["text"]
+                # Free-tier friendly models first; retired/quota models fall
+                # through to the next name instead of killing the chat.
+                errors = []
+                for model in GEMINI_MODELS:
+                    url = base + f"/v1beta/models/{model}:generateContent"
+                    body = {"systemInstruction": {"parts": [{"text": system}]},
+                            "contents": [{"parts": [{"text": message}]}],
+                            "generationConfig": {"maxOutputTokens": 2048,
+                                                 "temperature": 0.4}}
+                    req = urllib.request.Request(
+                        url, data=json.dumps(body).encode(),
+                        headers={"Content-Type": "application/json"})
+                    try:
+                        with urllib.request.urlopen(req, timeout=30) as resp:
+                            data = json.loads(resp.read().decode())
+                        parts = data["candidates"][0]["content"]["parts"]
+                        text = "".join(part.get("text", "") for part in parts).strip()
+                        if not text:
+                            raise ValueError(f"empty reply: {str(data)[:160]}")
+                        self.model, self.last_error = model, ""
+                        return text
+                    except urllib.error.HTTPError as exc:
+                        detail = exc.read().decode("utf-8", "replace")[:160]
+                        errors.append(f"{model}: HTTP {exc.code} {detail}")
+                    except Exception as exc:
+                        errors.append(f"{model}: {exc}")
+                self.last_error = " | ".join(errors)
+                print(f"[llm] gemini failed: {self.last_error}", flush=True)
+                return None
             if self.provider == "anthropic":
                 url = base + "/v1/messages"
                 body = {"model": "claude-sonnet-4-5", "max_tokens": 600,
@@ -325,7 +354,9 @@ class LLMConnector:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 data = json.loads(resp.read().decode())
             return data["choices"][0]["message"]["content"]
-        except Exception:
+        except Exception as exc:
+            self.last_error = str(exc)
+            print(f"[llm] {self.provider} failed: {exc}", flush=True)
             return None
 
 
@@ -390,7 +421,7 @@ def chat_answer(store: Store, pinecone: PineconeConnector | None,
         return {"answer": "Ask me about your programs, deadlines, rewards or reminders.",
                 "mode": "local retrieval", "sources": []}
     brief = build_brief(store, today)
-    recalled = recall_briefs(store, pinecone, message)
+    recalled = list(dict.fromkeys(recall_briefs(store, pinecone, message)))
     ranked = sorted(store.programs, key=lambda p: score_program(p, today), reverse=True)
     open_programs = [p for p in ranked if p.status != "closed"]
     context_lines = [
