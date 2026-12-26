@@ -473,7 +473,7 @@ const CITY_POOL=[
 ['Cape Town','South Africa','Africa','⛰️','Table Mountain over two oceans.',75,'d',2,0],
 ['Sydney','Australia','Oceania','🎭','Harbour sails and surf beaches.',140,'d',0,1],
 ['Cairo','Egypt','Africa','🐪','Pyramids at the edge of a megacity.',50,'d',1,1],
-['Queenstown','New Zealand','Oceania','🏔️','Adventure capital on a mirror lake.',145,'d',2,1,
+['Queenstown','New Zealand','Oceania','🏔️','Adventure capital on a mirror lake.',145,'d',2,1],
 ['London','United Kingdom','Europe','🎡','Thames bridges, markets and museum days.',150,'e',0,0],
 ['Athens','Greece','Europe','🏺','Acropolis views and lively Plaka streets.',90,'e',1,0],
 ['Prague','Czechia','Europe','🏰','Charles Bridge, towers and old-town lanes.',85,'e',2,0],
