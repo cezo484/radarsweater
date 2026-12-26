@@ -1,4 +1,4 @@
-"""SweaterTrip: a personal travel-planner agent for a Fly.io Sprite.
+"""Yola: a personal travel-planner agent for a Fly.io Sprite.
 
 Zero third-party dependencies (Python standard library only), so it runs
 anywhere Python 3.11+ runs, including a fresh Sprite, with no install step.
@@ -31,7 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 GATEWAY_LIST_URL = "http://sprite.internal/v1/gateway/list?provider=pinecone"
-DATA_DIR = Path(os.environ.get("SWEATERTRIP_DATA",
+DATA_DIR = Path(os.environ.get("YOLA_DATA",
                                Path(__file__).resolve().parent.parent / "data"))
 STORE_PATH = DATA_DIR / "store.json"
 
@@ -563,7 +563,7 @@ def chat_answer(store: Store, pinecone: PineconeConnector | None,
     context = "\n".join(context_lines)
 
     if llm is not None:
-        system = ("You are SweaterTrip, a friendly personal travel-planner agent "
+        system = ("You are Yola, a friendly personal travel-planner agent "
                   "in a gloriously tacky Christmas sweater. Answer concretely "
                   "with day-by-day suggestions and rough budget splits when "
                   "asked to plan. Use the saved-trip data below; never invent "

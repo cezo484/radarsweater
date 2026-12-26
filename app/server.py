@@ -1,4 +1,4 @@
-"""SweaterTrip HTTP server: quality sweater UI + chat + JSON API, stdlib only."""
+"""Yola HTTP server: quality sweater UI + chat + JSON API, stdlib only."""
 from __future__ import annotations
 
 import json
@@ -26,8 +26,8 @@ def ensure_seed():
 PAGE_HEAD = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="SweaterTrip — a personal travel-planner agent on a Fly.io Sprite, with Pinecone trip memory and a Gemini chat brain, zero keys on the Sprite.">
-<title>SweaterTrip — personal travel planner agent</title>
+<meta name="description" content="Yola — a personal travel-planner agent on a Fly.io Sprite, with Pinecone trip memory and a Gemini chat brain, zero keys on the Sprite.">
+<title>Yola — personal travel planner agent</title>
 """
 PAGE = r"""
 <style>
@@ -143,7 +143,7 @@ footer{text-align:center;color:var(--muted);padding:12px 16px 36px;font-size:.9r
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="knit"></div>
-<div class="topbar"><div class="brand">🧶 Sweater<span>Trip</span></div>
+<div class="topbar"><div class="brand">🧶 Yo<span>la</span></div>
 <button class="ghost" id="themeBtn" type="button">🌙 Dark</button></div>
 <header class="hero">
 <h1>Plan the trip. <em>Wear the sweater.</em></h1>
@@ -188,7 +188,7 @@ real <b>Gemini</b> brain. Every key stays in the Sprites gateway:
 </section>
 </div>
 <div>
-<section class="card sticky"><h2>💬 Ask SweaterTrip
+<section class="card sticky"><h2>💬 Ask Yola
 <span class="sub"><button class="ghost" id="clearChat" type="button" style="padding:4px 11px">Clear</button></span></h2>
 <div class="chips" id="chips"></div>
 <div id="chatlog" aria-live="polite"></div>
@@ -321,9 +321,9 @@ function renderConn(conn){
 const themeBtn=$('#themeBtn');
 function setTheme(dark){document.body.classList.toggle('dark',dark);
   themeBtn.textContent=dark?'☀️ Light':'🌙 Dark';
-  try{localStorage.setItem('sweatertrip-theme',dark?'dark':'light')}catch{}}
+  try{localStorage.setItem('yola-theme',dark?'dark':'light')}catch{}}
 themeBtn.addEventListener('click',()=>setTheme(!document.body.classList.contains('dark')));
-try{setTheme(localStorage.getItem('sweatertrip-theme')==='dark')}catch{}
+try{setTheme(localStorage.getItem('yola-theme')==='dark')}catch{}
 
 /* ---- chat: typing indicator + streaming reveal ---- */
 const log=$('#chatlog');
@@ -337,7 +337,7 @@ function addMsg(text,who,mode){
 }
 function showTyping(){
   const div=document.createElement('div');div.className='msg bot typing';
-  div.setAttribute('aria-label','SweaterTrip is typing');
+  div.setAttribute('aria-label','Yola is typing');
   div.innerHTML='<div class="ava">🧶</div><div class="bubble"><i></i><i></i><i></i></div>';
   log.appendChild(div);log.scrollTop=log.scrollHeight;return div;
 }
@@ -381,7 +381,7 @@ $('#clearChat').addEventListener('click',()=>{log.innerHTML='';greet();});
  'Cheap eats in Kyoto?','A slow weekend in Antalya'].forEach(q=>{
   const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=q;
   b.addEventListener('click',()=>ask(q));$('#chips').appendChild(b);});
-function greet(){addMsg('Hello traveller! I am **SweaterTrip**. Tell me a city, your budget and how many days — or tap a suggestion above.','bot');}
+function greet(){addMsg('Hello traveller! I am **Yola**. Tell me a city, your budget and how many days — or tap a suggestion above.','bot');}
 greet();
 load().catch(()=>{$('#trips').innerHTML='<p class="meta">Trips failed to load.</p>';});
 </script></body></html>"""
@@ -406,7 +406,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             self._send(200, (PAGE_HEAD + PAGE).encode(), "text/html; charset=utf-8")
         elif path == "/health":
-            self._json(200, {"ok": True, "service": "sweatertrip"})
+            self._json(200, {"ok": True, "service": "yola"})
         elif path == "/api/overview":
             self._json(200, build_overview(STORE))
         elif path == "/api/trips":
@@ -466,5 +466,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8080"))
-    print(f"SweaterTrip listening on :{port}")
+    print(f"Yola listening on :{port}")
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()

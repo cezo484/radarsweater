@@ -1,4 +1,4 @@
-# 🧶 SweaterTrip — personal travel planner agent
+# 🧶 Yola — personal travel planner agent
 
 Built for **Fly.io Hack-mas 2026**. A personal agent that lives on a Fly.io
 Sprite: tell it a city, a budget, how many days and what you love, and it
@@ -13,7 +13,7 @@ stripe, twinkling lights, and Grand Prize quality engineering underneath.
 ## Why it wins
 
 - **Real personal agent, real daily job.** Trip planning is scattered
-  across tabs, notes and screenshots. SweaterTrip turns "3 days in
+  across tabs, notes and screenshots. Yola turns "3 days in
   Istanbul, $900, food and history" into day cards, a budget breakdown
   and a packing list in one place — and remembers every trip.
 - **Zero-key connector memory.** Trips are embedded and upserted to
