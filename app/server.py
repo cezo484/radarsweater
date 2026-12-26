@@ -160,7 +160,7 @@ body,.card,.stat,.trip,.day,input,select,.chip,.badge,.interests label{
  object-position:center;will-change:transform;
  transform:translateY(var(--par,0px))}
 .realplane{position:absolute;z-index:5;left:-46%;top:16%;width:44%;height:auto;
- pointer-events:none;filter:drop-shadow(0 10px 14px rgba(60,50,30,.28));
+ pointer-events:none;
  animation:realFly 15s linear -6s infinite;will-change:left,transform}
 @keyframes realFly{
  0%{left:-46%;transform:translateY(14px)}
@@ -309,12 +309,12 @@ ul.clean li:hover{transform:translateX(5px);color:var(--accent)}
 .slides .slide{flex:0 0 100%;height:100%;background-size:300% 200%;
  background-repeat:no-repeat}
 .slides .slide.full{background-size:cover;background-position:center 62%}
-@keyframes slideShow{0%,12%{transform:translateX(0)}20%,32%{transform:translateX(-20%)}
- 40%,52%{transform:translateX(-40%)}60%,72%{transform:translateX(-60%)}
- 80%,92%{transform:translateX(-80%)}100%{transform:translateX(0)}}
+@keyframes slideShow{0%,16%{transform:translateX(0)}20%,36%{transform:translateX(-100%)}
+ 40%,56%{transform:translateX(-200%)}60%,76%{transform:translateX(-300%)}
+ 80%,96%{transform:translateX(-400%)}100%{transform:translateX(0)}}
 .slides.s3 .strip{animation-name:slideShow3;animation-duration:3s}
-@keyframes slideShow3{0%,22%{transform:translateX(0)}33%,55%{transform:translateX(-33.333%)}
- 66%,88%{transform:translateX(-66.666%)}100%{transform:translateX(0)}}
+@keyframes slideShow3{0%,29%{transform:translateX(0)}33%,62%{transform:translateX(-100%)}
+ 66%,96%{transform:translateX(-200%)}100%{transform:translateX(0)}}
 .hotel .slides{height:118px;margin:-3px -3px 10px}
 .planhero .slides{position:absolute;inset:0;border-radius:0}
 .dots{position:absolute;z-index:3;right:14px;bottom:14px;display:flex;gap:6px}
@@ -1041,10 +1041,25 @@ load().catch(()=>{TRIPS=[];$('#tripCount').textContent='';
 
 
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
     def _send(self, code: int, body: bytes, content_type: str):
+        cache = ("public, max-age=604800, immutable"
+                 if content_type == "image/webp" else "no-cache")
+        if ("gzip" in (self.headers.get("Accept-Encoding") or "")
+                and content_type.startswith(("text/", "application/json",
+                                             "application/manifest"))):
+            import gzip as _gz
+            body = _gz.compress(body, 6)
+            encoding = "gzip"
+        else:
+            encoding = None
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", cache)
+        if encoding:
+            self.send_header("Content-Encoding", encoding)
+            self.send_header("Vary", "Accept-Encoding")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.end_headers()
