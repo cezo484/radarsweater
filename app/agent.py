@@ -1,38 +1,119 @@
-"""RadarSweater: a personal bug-bounty radar agent for a Fly.io Sprite.
+"""SweaterTrip: a personal travel-planner agent for a Fly.io Sprite.
 
 Zero third-party dependencies (Python standard library only), so it runs
 anywhere Python 3.11+ runs, including a fresh Sprite, with no install step.
 
 What it does
 ------------
-- Keeps a personal watchlist of bug bounty programs (name, reward, deadline,
-  channel, status) in a local JSON store on the Sprite's persistent disk.
-- Scores and ranks programs by reward, freshness and deadline pressure.
-- Builds a daily brief: top opportunities, deadlines inside 72 hours,
-  reports waiting for a reply, and a reminder list.
-- Remembers briefs semantically through the Pinecone Sprites connector
-  (partner prize) when the gateway exposes it; the API key never enters
-  the Sprite. Without the connector it falls back to local storage and
-  says so honestly in the UI.
+- Plans trips from city, budget, day count and interests: day-by-day plan
+  cards, a budget breakdown (stay / food / sights / transport / buffer),
+  and a packing checklist, all computed locally and honestly labelled.
+- Saves trips and preferences in a local JSON store on the Sprite's
+  persistent disk, and remembers them semantically through the Pinecone
+  Sprites connector (partner prize) when the gateway exposes it; the API
+  key never enters the Sprite. Without the connector it falls back to
+  local storage and says so honestly in the UI.
+- Chats with a real Gemini model through a second zero-key Sprites
+  connector, grounded in your saved trips and Pinecone memory; without a
+  model it composes retrieval answers and labels them as such.
 - Serves a deliberately gloriously tacky "ugly sweater" web UI plus a
   JSON API, so the demo is one URL.
 """
 from __future__ import annotations
 
 import json
-import math
 import os
 import re
-import time
 import urllib.request
 import urllib.error
 from dataclasses import dataclass, field, asdict
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from pathlib import Path
 
 GATEWAY_LIST_URL = "http://sprite.internal/v1/gateway/list?provider=pinecone"
-DATA_DIR = Path(os.environ.get("RADARSWEATER_DATA", Path(__file__).resolve().parent.parent / "data"))
+DATA_DIR = Path(os.environ.get("SWEATERTRIP_DATA",
+                               Path(__file__).resolve().parent.parent / "data"))
 STORE_PATH = DATA_DIR / "store.json"
+
+INTERESTS = ("history", "food", "nature", "museums", "nightlife",
+             "shopping", "family", "photography")
+
+# Small hand-written city knowledge base. Unknown cities get a sensible
+# generic template; the chat model can flesh any city out. Nothing here
+# claims live prices or opening hours.
+CITY_GUIDE = {
+    "istanbul": {
+        "country": "Türkiye", "currency": "TRY",
+        "sights": ["Hagia Sophia & Sultanahmet Square", "Topkapı Palace",
+                   "Grand Bazaar", "Basilica Cistern", "Galata Tower",
+                   "Bosphorus ferry to Kadıköy", "Spice Bazaar",
+                   "Balat colourful streets", "Dolmabahçe Palace",
+                   "Prince's Islands day trip"],
+        "food": ["simit & çay breakfast", "balık ekmek by the Golden Horn",
+                 "kebab dinner in Fatih", "Turkish coffee in a han courtyard",
+                 "baklava tasting in Karaköy"],
+        "areas": ["Sultanahmet", "Karaköy", "Kadıköy", "Balat", "Beşiktaş"],
+        "tip": "Get an Istanbulkart on day one; ferries beat traffic every time.",
+    },
+    "antalya": {
+        "country": "Türkiye", "currency": "TRY",
+        "sights": ["Kaleiçi old town", "Hadrian's Gate", "Düden Waterfalls",
+                   "Antalya Museum", "Konyaaltı Beach", "Aspendos theatre",
+                   "Perge ancient city", "Cable car to Tünektepe"],
+        "food": ["piyaz with tahini", "grilled fish at the old harbour",
+                 "serpme breakfast in Kaleiçi", "dondurma on Atatürk Cd."],
+        "areas": ["Kaleiçi", "Lara", "Konyaaltı", "Muratpaşa"],
+        "tip": "Old town mornings are quiet; waterfalls are best after rain.",
+    },
+    "paris": {
+        "country": "France", "currency": "EUR",
+        "sights": ["Eiffel Tower & Trocadéro", "Louvre Museum",
+                   "Montmartre & Sacré-Cœur", "Seine evening walk",
+                   "Musée d'Orsay", "Latin Quarter bookshops",
+                   "Palais Garnier", "Canal Saint-Martin"],
+        "food": ["croissant breakfast in Le Marais", "bistro lunch menu",
+                 "crêpes by the Seine", "market picnic at Luxembourg Gardens"],
+        "areas": ["Le Marais", "Saint-Germain", "Montmartre", "Canal Saint-Martin"],
+        "tip": "Book museum time slots online; walk the Seine at golden hour.",
+    },
+    "rome": {
+        "country": "Italy", "currency": "EUR",
+        "sights": ["Colosseum & Roman Forum", "Vatican Museums",
+                   "Pantheon", "Trastevere lanes", "Borghese Gallery",
+                   "Appian Way bike ride", "Campo de' Fiori market"],
+        "food": ["carbonara in Trastevere", "supplì street snack",
+                 "gelato crawl near the Pantheon", "espresso standing at the bar"],
+        "areas": ["Monti", "Trastevere", "Prati", "Centro Storico"],
+        "tip": "First Sunday of the month many state museums are free and packed.",
+    },
+    "kyoto": {
+        "country": "Japan", "currency": "JPY",
+        "sights": ["Fushimi Inari shrine gates", "Arashiyama bamboo grove",
+                   "Kinkaku-ji Golden Pavilion", "Gion evening walk",
+                   "Kiyomizu-dera", "Nishiki Market", "Philosopher's Path"],
+        "food": ["yudofu tofu lunch", "matcha soft serve in Arashiyama",
+                 "ramen near Kyoto Station", "kaiseki splurge dinner"],
+        "areas": ["Gion", "Arashiyama", "Downtown Kawaramachi", "Higashiyama"],
+        "tip": "Start Fushimi Inari before 8am and the gates are yours alone.",
+    },
+    "barcelona": {
+        "country": "Spain", "currency": "EUR",
+        "sights": ["Sagrada Família", "Park Güell", "Gothic Quarter",
+                   "La Boqueria market", "Casa Batlló", "Barceloneta beach",
+                   "Montjuïc castle & views", "Gràcia neighbourhood stroll"],
+        "food": ["tapas crawl in El Born", "paella by the port",
+                 "churros con chocolate", "vermouth hour in Gràcia"],
+        "areas": ["Eixample", "Gothic Quarter", "Gràcia", "El Born"],
+        "tip": "Sagrada Família tickets sell out days ahead; book before you fly.",
+    },
+}
+
+GENERIC_SIGHTS = ["Old town walking tour", "Main museum or landmark",
+                  "Local market morning", "Viewpoint at golden hour",
+                  "Neighbourhood café crawl", "Day trip to a nearby town",
+                  "River or seaside promenade", "Hidden-gem side streets"]
+GENERIC_FOOD = ["local breakfast spot", "market lunch",
+                "signature regional dish", "street-food evening"]
 
 
 def _now() -> datetime:
@@ -40,125 +121,175 @@ def _now() -> datetime:
 
 
 @dataclass
-class Program:
-    name: str
-    reward_usd: float = 0.0
-    deadline: str = ""          # ISO date or empty
-    channel: str = ""
-    status: str = "watching"    # watching | researching | submitted | waiting | closed
-    discovered: str = ""        # ISO date
+class Trip:
+    city: str
+    days: int = 3
+    budget_usd: float = 600.0
+    interests: list = field(default_factory=list)
+    start_date: str = ""          # ISO date or empty
+    travellers: int = 1
+    status: str = "planned"       # planned | booked | done | wishlist
     notes: str = ""
+    created: str = ""
     id: str = field(default="")
 
     def __post_init__(self):
+        self.days = max(1, min(30, int(self.days or 3)))
+        self.budget_usd = max(0.0, float(self.budget_usd or 0))
+        self.travellers = max(1, min(20, int(self.travellers or 1)))
+        self.interests = [i for i in (self.interests or []) if i in INTERESTS]
         if not self.id:
-            self.id = re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-") or "program"
-        if not self.discovered:
-            self.discovered = _now().date().isoformat()
+            base = re.sub(r"[^a-z0-9]+", "-", self.city.lower()).strip("-") or "trip"
+            self.id = f"{base}-{self.days}d"
+        if not self.created:
+            self.created = _now().date().isoformat()
 
 
-def score_program(p: Program, today: datetime | None = None) -> float:
-    """Rank: log-scaled reward + freshness + deadline pressure + status."""
-    today = today or _now()
-    score = math.log10(max(p.reward_usd, 1.0)) * 20.0
-    try:
-        age_days = (today.date() - datetime.fromisoformat(p.discovered).date()).days
-    except ValueError:
-        age_days = 30
-    score += max(0.0, 20.0 - age_days)          # fresh programs first
-    if p.deadline:
-        try:
-            days_left = (datetime.fromisoformat(p.deadline).date() - today.date()).days
-            if days_left < 0:
-                score -= 50.0                    # expired
-            elif days_left <= 3:
-                score += 25.0                    # urgent
-            elif days_left <= 14:
-                score += 10.0
-        except ValueError:
-            pass
-    score += {"researching": 8.0, "watching": 4.0, "submitted": 2.0,
-              "waiting": 1.0, "closed": -100.0}.get(p.status, 0.0)
-    return round(score, 2)
+def city_guide(city: str) -> dict:
+    return CITY_GUIDE.get(city.strip().lower(), {
+        "country": "", "currency": "",
+        "sights": GENERIC_SIGHTS, "food": GENERIC_FOOD,
+        "areas": ["City centre", "Old town"], "tip": ""})
+
+
+def budget_breakdown(trip: Trip) -> list[dict]:
+    """Honest rule-of-thumb split of the total budget; labelled as such."""
+    shares = [("Stay", 0.38, "🛏️"), ("Food & drink", 0.27, "🍽️"),
+              ("Sights & activities", 0.15, "🎟️"),
+              ("Local transport", 0.10, "🚇"), ("Buffer & souvenirs", 0.10, "🧶")]
+    return [{"label": label, "icon": icon, "share": share,
+             "amount_usd": round(trip.budget_usd * share, 2),
+             "per_day_usd": round(trip.budget_usd * share / trip.days, 2)}
+            for label, share, icon in shares]
+
+
+def day_plan(trip: Trip) -> list[dict]:
+    guide = city_guide(trip.city)
+    sights, food, areas = guide["sights"], guide["food"], guide["areas"]
+    plan = []
+    for day in range(1, trip.days + 1):
+        picks = [sights[(day - 1) * 2 % len(sights)],
+                 sights[((day - 1) * 2 + 1) % len(sights)]]
+        if day == 1:
+            title, morning = "Arrive & settle in", f"Check in around {areas[0]}, easy first walk"
+        elif day == trip.days and trip.days > 1:
+            title, morning = "Slow morning & souvenirs", f"Revisit a favourite spot in {areas[-1]}"
+        else:
+            title = f"Explore {areas[(day - 1) % len(areas)]}"
+            morning = picks[0]
+        plan.append({
+            "day": day, "title": title,
+            "morning": morning,
+            "afternoon": picks[1] if day > 1 else picks[0],
+            "evening": food[(day - 1) % len(food)],
+            "area": areas[(day - 1) % len(areas)],
+        })
+    return plan
+
+
+def packing_list(trip: Trip) -> list[str]:
+    items = ["passport / ID", "phone charger + power bank", "comfortable shoes",
+             "weather layer (the sweater, obviously 🧶)", "toiletries kit",
+             "offline maps downloaded"]
+    if "photography" in trip.interests:
+        items.append("camera + spare card")
+    if "nature" in trip.interests:
+        items.append("daypack + refillable bottle")
+    if trip.days >= 5:
+        items.append("laundry bag + mini detergent")
+    return items
+
+
+def plan_trip(trip: Trip) -> dict:
+    guide = city_guide(trip.city)
+    per_day = round(trip.budget_usd / trip.days, 2) if trip.days else 0
+    return {
+        "trip": asdict(trip),
+        "country": guide["country"], "currency": guide["currency"],
+        "tip": guide["tip"],
+        "per_day_usd": per_day,
+        "per_person_per_day_usd": round(per_day / trip.travellers, 2),
+        "budget": budget_breakdown(trip),
+        "days_plan": day_plan(trip),
+        "packing": packing_list(trip),
+        "note": "Budget split is a rule of thumb, not live prices; "
+                "ask the chat to adjust it for your style.",
+    }
 
 
 class Store:
     def __init__(self, path: Path = STORE_PATH):
         self.path = path
-        self.programs: list[Program] = []
-        self.reminders: list[dict] = []
-        self.briefs: list[dict] = []
+        self.trips: list[Trip] = []
+        self.preferences: dict = {}
         self.load()
 
     def load(self):
         if self.path.exists():
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-            self.programs = [Program(**p) for p in raw.get("programs", [])]
-            self.reminders = raw.get("reminders", [])
-            self.briefs = raw.get("briefs", [])
+            try:
+                raw = json.loads(self.path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                return
+            # Older store files (previous app version) simply have no
+            # "trips" key; they load as an empty trip list.
+            self.trips = [Trip(**{k: v for k, v in t.items()
+                                  if k in Trip.__dataclass_fields__})
+                          for t in raw.get("trips", [])]
+            self.preferences = raw.get("preferences", {})
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps({
-            "programs": [asdict(p) for p in self.programs],
-            "reminders": self.reminders,
-            "briefs": self.briefs[-60:],
+            "trips": [asdict(t) for t in self.trips],
+            "preferences": self.preferences,
         }, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(self.path)
 
-    def upsert(self, program: Program) -> Program:
-        for i, existing in enumerate(self.programs):
-            if existing.id == program.id:
-                self.programs[i] = program
+    def upsert(self, trip: Trip) -> Trip:
+        for i, existing in enumerate(self.trips):
+            if existing.id == trip.id:
+                self.trips[i] = trip
                 self.save()
-                return program
-        self.programs.append(program)
+                return trip
+        self.trips.append(trip)
         self.save()
-        return program
+        return trip
 
-    def add_reminder(self, text: str, due: str) -> dict:
-        reminder = {"text": text, "due": due, "done": False,
-                    "created": _now().isoformat()}
-        self.reminders.append(reminder)
-        self.save()
-        return reminder
+    def delete(self, trip_id: str) -> bool:
+        before = len(self.trips)
+        self.trips = [t for t in self.trips if t.id != trip_id]
+        if len(self.trips) != before:
+            self.save()
+            return True
+        return False
 
 
-def build_brief(store: Store, today: datetime | None = None) -> dict:
-    today = today or _now()
-    ranked = sorted(
-        ({"program": asdict(p), "score": score_program(p, today)} for p in store.programs),
-        key=lambda r: r["score"], reverse=True)
-    soon = []
-    for p in store.programs:
-        if not p.deadline or p.status == "closed":
-            continue
-        try:
-            days = (datetime.fromisoformat(p.deadline).date() - today.date()).days
-        except ValueError:
-            continue
-        if 0 <= days <= 3:
-            soon.append({"name": p.name, "deadline": p.deadline, "days_left": days})
-    waiting = [p.name for p in store.programs if p.status in ("submitted", "waiting")]
-    due_reminders = [r for r in store.reminders
-                     if not r.get("done") and r.get("due", "") <= today.date().isoformat()]
-    brief = {
-        "date": today.date().isoformat(),
-        "generated_at": today.isoformat(),
-        "top": ranked[:5],
-        "deadlines_72h": soon,
-        "waiting_replies": waiting,
-        "due_reminders": due_reminders,
+def trip_summary(trip: Trip) -> str:
+    bits = [f"{trip.city} {trip.days} day(s)", f"budget ${trip.budget_usd:,.0f}",
+            trip.status]
+    if trip.interests:
+        bits.append("interests: " + ", ".join(trip.interests))
+    if trip.start_date:
+        bits.append(f"from {trip.start_date}")
+    return "Trip: " + ", ".join(bits)
+
+
+def build_overview(store: Store) -> dict:
+    planned = [t for t in store.trips if t.status in ("planned", "booked")]
+    return {
+        "date": _now().date().isoformat(),
         "totals": {
-            "programs": len(store.programs),
-            "open": sum(1 for p in store.programs if p.status != "closed"),
-            "nominal_reward_usd": sum(p.reward_usd for p in store.programs if p.status != "closed"),
+            "trips": len(store.trips),
+            "planned": len(planned),
+            "days": sum(t.days for t in planned),
+            "budget_usd": sum(t.budget_usd for t in planned),
+            "cities": len({t.city.lower() for t in store.trips}),
         },
+        "next_trip": (asdict(min(planned, key=lambda t: t.start_date or "9999"))
+                      if planned else None),
+        "preferences": store.preferences,
     }
-    store.briefs.append(brief)
-    store.save()
-    return brief
 
 
 class PineconeConnector:
@@ -200,14 +331,13 @@ class PineconeConnector:
         self.state, self.detail = "not-attached", "no Pinecone connector attached to this Sprite"
         return self.status()
 
-    def remember_brief(self, brief: dict) -> dict:
-        """Embed + upsert the brief summary via the connector, if live."""
+    def remember_trip(self, trip: Trip) -> dict:
+        """Embed + upsert the trip summary via the connector, if live."""
         if self.state == "unknown":
             self.discover()
         if not self.base_url:
             return {"stored": "local-only", "connector": self.status()}
-        text = (f"Radar brief {brief['date']}: {brief['totals']['open']} open programs, "
-                f"top: {', '.join(t['program']['name'] for t in brief['top'][:3])}")
+        text = trip_summary(trip)
         try:
             embed_req = urllib.request.Request(
                 self.base_url.rstrip("/") + "/inference/embed",
@@ -220,8 +350,8 @@ class PineconeConnector:
             upsert_req = urllib.request.Request(
                 self.base_url.rstrip("/") + "/indexes/radarsweater/upsert",
                 data=json.dumps({"vectors": [{
-                    "id": f"brief-{brief['date']}", "values": vectors,
-                    "metadata": {"date": brief["date"], "text": text}}]}).encode(),
+                    "id": f"trip-{trip.id}", "values": vectors,
+                    "metadata": {"date": trip.created, "text": text}}]}).encode(),
                 headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(upsert_req, timeout=self.timeout) as resp:
                 resp.read()
@@ -360,14 +490,15 @@ class LLMConnector:
             return None
 
 
+
 def _tokens(text: str) -> set[str]:
     return set(re.findall(r"[a-z0-9]+", text.lower()))
 
 
-def recall_briefs(store: Store, connector: PineconeConnector | None,
-                  message: str, limit: int = 3) -> list[str]:
-    """Semantic recall via Pinecone when live; keyword recall over local
-    briefs otherwise. Returns brief summary texts, never invented."""
+def recall_trips(store: Store, connector: PineconeConnector | None,
+                 message: str, limit: int = 3) -> list[str]:
+    """Semantic recall via Pinecone when live; keyword recall over saved
+    trips otherwise. Returns trip summary texts, never invented."""
     if connector is not None:
         if connector.state == "unknown":
             connector.discover()
@@ -389,18 +520,15 @@ def recall_briefs(store: Store, connector: PineconeConnector | None,
                 with urllib.request.urlopen(query_req, timeout=connector.timeout) as resp:
                     matches = json.loads(resp.read().decode()).get("matches", [])
                 texts = [m["metadata"]["text"] for m in matches
-                         if m.get("metadata", {}).get("text")]
+                         if m.get("metadata", {}).get("text")
+                         and m["metadata"]["text"].startswith("Trip:")]
                 if texts:
                     return texts
             except Exception:
                 pass  # fall through to local recall, honestly
     wanted = _tokens(message)
-    scored = []
-    for brief in store.briefs:
-        text = (f"Radar brief {brief['date']}: {brief['totals']['open']} open programs, "
-                f"top: {', '.join(t['program']['name'] for t in brief['top'][:3])}")
-        scored.append((len(wanted & _tokens(text)), text))
-    scored.sort(key=lambda s: s[0], reverse=True)
+    scored = sorted(((len(wanted & _tokens(trip_summary(t))), trip_summary(t))
+                     for t in store.trips), key=lambda s: s[0], reverse=True)
     return [t for score, t in scored[:limit] if score > 0] or [t for _, t in scored[:1]]
 
 
@@ -411,39 +539,36 @@ def _fmt_usd(value: float) -> str:
 def chat_answer(store: Store, pinecone: PineconeConnector | None,
                 llm: LLMConnector | None, message: str,
                 today: datetime | None = None) -> dict:
-    """Answer a chat question from live program data + brief memory.
+    """Answer a travel question from saved trips + trip memory.
 
     Uses a real LLM through the Sprites gateway when one is attached;
     otherwise composes a retrieval answer and labels it as such."""
     today = today or _now()
     message = (message or "").strip()
     if not message:
-        return {"answer": "Ask me about your programs, deadlines, rewards or reminders.",
+        return {"answer": "Tell me a city, your budget and how many days — "
+                          "I will sketch a plan. Or ask about your saved trips.",
                 "mode": "local retrieval", "sources": []}
-    brief = build_brief(store, today)
-    recalled = list(dict.fromkeys(recall_briefs(store, pinecone, message)))
-    ranked = sorted(store.programs, key=lambda p: score_program(p, today), reverse=True)
-    open_programs = [p for p in ranked if p.status != "closed"]
+    overview = build_overview(store)
+    recalled = list(dict.fromkeys(recall_trips(store, pinecone, message)))
     context_lines = [
-        f"Today {brief['date']}. {brief['totals']['open']} open programs, "
-        f"nominal rewards {_fmt_usd(brief['totals']['nominal_reward_usd'])}.",
-        "Ranked programs: " + "; ".join(
-            f"{p.name} ({_fmt_usd(p.reward_usd)}, {p.status}, score {score_program(p, today)}"
-            + (f", deadline {p.deadline}" if p.deadline else "") + ")"
-            for p in open_programs[:8]),
-        "Deadlines within 72h: " + (", ".join(
-            f"{d['name']} in {d['days_left']} day(s)" for d in brief["deadlines_72h"])
-            or "none"),
-        "Waiting for replies: " + (", ".join(brief["waiting_replies"]) or "none"),
-        "Due reminders: " + (", ".join(r["text"] for r in brief["due_reminders"]) or "none"),
+        f"Today {overview['date']}. Saved trips: {overview['totals']['trips']} "
+        f"({overview['totals']['planned']} planned/booked, "
+        f"{overview['totals']['days']} travel days, "
+        f"budget {_fmt_usd(overview['totals']['budget_usd'])}).",
+        "Trips: " + ("; ".join(trip_summary(t) for t in store.trips[:8]) or "none saved yet"),
+        "Preferences: " + (json.dumps(store.preferences) if store.preferences else "none set"),
         "Memory: " + " | ".join(recalled),
     ]
     context = "\n".join(context_lines)
 
     if llm is not None:
-        system = ("You are RadarSweater, a personal bug-bounty radar agent. "
-                  "Answer briefly and concretely using only this live data; "
-                  "never invent programs, rewards or deadlines.\n" + context)
+        system = ("You are SweaterTrip, a friendly personal travel-planner agent "
+                  "in a gloriously tacky Christmas sweater. Answer concretely "
+                  "with day-by-day suggestions and rough budget splits when "
+                  "asked to plan. Use the saved-trip data below; never invent "
+                  "live prices, opening hours or bookings — label estimates "
+                  "as estimates.\n" + context)
         reply = llm.complete(system, message)
         if reply:
             return {"answer": reply.strip(), "mode": f"llm:{llm.provider}",
@@ -452,54 +577,48 @@ def chat_answer(store: Store, pinecone: PineconeConnector | None,
     # Local retrieval mode: intent-matched answer composed from real data.
     low = message.lower()
     parts: list[str] = []
-    if any(w in low for w in ("deadline", "due", "soon", "urgent", "son tarih", "acil")):
-        if brief["deadlines_72h"]:
-            parts.append("Deadlines inside 72 hours: " + "; ".join(
-                f"{d['name']} — {d['days_left']} day(s) left ({d['deadline']})"
-                for d in brief["deadlines_72h"]) + ".")
-        else:
-            dated = [p for p in open_programs if p.deadline]
-            if dated:
-                nxt = min(dated, key=lambda p: p.deadline)
-                parts.append(f"Nothing is due inside 72 hours. Next deadline: "
-                             f"{nxt.name} on {nxt.deadline}.")
-            else:
-                parts.append("No open program has a deadline set.")
-    if any(w in low for w in ("waiting", "reply", "replies", "cevap", "bekleyen")):
-        parts.append("Waiting for replies: " +
-                     (", ".join(brief["waiting_replies"]) or "nobody right now") + ".")
-    if any(w in low for w in ("reward", "money", "worth", "total", "ödül", "para", "kazanç")):
-        parts.append(f"Nominal rewards across {brief['totals']['open']} open programs: "
-                     f"{_fmt_usd(brief['totals']['nominal_reward_usd'])}. "
-                     "That is the published ceiling sum, not expected income.")
-    if any(w in low for w in ("top", "best", "first", "priority", "rank", "öncelik", "en iyi")):
-        if open_programs:
-            top = open_programs[0]
-            parts.append(f"Top priority right now: {top.name} "
-                         f"({_fmt_usd(top.reward_usd)}, {top.status}, "
-                         f"score {score_program(top, today)}). "
-                         "Ranking weighs reward, freshness and deadline pressure.")
-    if any(w in low for w in ("reminder", "remind", "hatırlat")):
-        parts.append("Due reminders: " +
-                     (", ".join(r["text"] for r in brief["due_reminders"])
-                      or "none due") + ".")
+    known_city = next((c for c in CITY_GUIDE if c in low), None)
+    if known_city or any(w in low for w in ("plan", "trip", "visit", "go to",
+                                            "seyahat", "gezi", "planla")):
+        city = known_city.title() if known_city else "your city"
+        guide = city_guide(city)
+        days_match = re.search(r"(\d+)\s*(day|gün)", low)
+        budget_match = (re.search(r"\$\s*(\d[\d,]*)", low)
+                        or re.search(r"(\d[\d,]*)\s*(usd|dollars?|budget|bütçe)", low)
+                        or re.search(r"budget\D{0,12}(\d[\d,]*)", low))
+        days = int(days_match.group(1)) if days_match else 3
+        budget = float(budget_match.group(1).replace(",", "")) if budget_match else 600.0
+        sketch = plan_trip(Trip(city=city, days=days, budget_usd=budget))
+        parts.append(
+            f"Sketch for {city}, {days} day(s), {_fmt_usd(budget)} "
+            f"({_fmt_usd(sketch['per_day_usd'])}/day): " + "; ".join(
+                f"Day {d['day']} {d['title']} — {d['morning']}, then {d['afternoon']}, "
+                f"evening {d['evening']}" for d in sketch["days_plan"][:4]) + ".")
+        parts.append("Budget split: " + ", ".join(
+            f"{b['label']} {_fmt_usd(b['amount_usd'])}" for b in sketch["budget"]) + ".")
+        if guide["tip"]:
+            parts.append("Tip: " + guide["tip"])
+    if any(w in low for w in ("budget", "cost", "cheap", "bütçe", "ucuz", "para")) \
+            and store.trips and not parts:
+        total = overview["totals"]["budget_usd"]
+        parts.append(f"Your planned trips total {_fmt_usd(total)} over "
+                     f"{overview['totals']['days']} day(s). Rule of thumb: "
+                     "38% stay, 27% food, 15% sights, 10% transport, 10% buffer.")
+    if any(w in low for w in ("pack", "bring", "bavul", "yanıma")):
+        base = store.trips[0] if store.trips else Trip(city="trip")
+        parts.append("Packing list: " + ", ".join(packing_list(base)) + ".")
+    if any(w in low for w in ("saved", "my trips", "list", "gezilerim", "kayıtlı")):
+        parts.append("Saved trips: " + ("; ".join(trip_summary(t) for t in store.trips)
+                                        or "none yet — add one above") + ".")
     if not parts:
-        # Program-name lookup, else a grounded summary.
-        hits = [p for p in ranked if _tokens(p.name) & _tokens(message)
-                and len(_tokens(p.name) & _tokens(message)) >= max(1, len(_tokens(p.name)) - 1)]
+        hits = [t for t in store.trips if _tokens(t.city) & _tokens(message)]
         if hits:
-            for p in hits[:3]:
-                parts.append(f"{p.name}: {_fmt_usd(p.reward_usd)}, status {p.status}, "
-                             f"channel {p.channel or 'unset'}"
-                             + (f", deadline {p.deadline}" if p.deadline else "")
-                             + (f". {p.notes}" if p.notes else ""))
+            parts.append("; ".join(trip_summary(t) for t in hits[:3]) + ".")
         else:
-            parts.append(f"You have {brief['totals']['open']} open programs worth "
-                         f"{_fmt_usd(brief['totals']['nominal_reward_usd'])} nominal. "
-                         + (f"Top of the radar: {open_programs[0].name} "
-                            f"({_fmt_usd(open_programs[0].reward_usd)}). "
-                            if open_programs else "")
-                         + "Ask me about deadlines, rewards, waiting replies or a program by name.")
+            parts.append(f"You have {overview['totals']['trips']} saved trip(s), "
+                         f"{overview['totals']['planned']} planned. "
+                         "Tell me a city, budget and day count and I will sketch "
+                         "a day-by-day plan, or ask about budget, packing or saved trips.")
     if recalled:
         parts.append("From memory: " + recalled[0])
     return {"answer": " ".join(parts), "mode": "local retrieval", "sources": recalled}
