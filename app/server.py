@@ -156,9 +156,19 @@ body,.card,.stat,.trip,.day,input,select,.chip,.badge,.interests label{
 .sky{position:relative;margin:22px auto 4px;max-width:1020px;border-radius:22px;
  overflow:hidden;box-shadow:0 22px 50px rgba(60,70,60,.22);aspect-ratio:1792/704;
  isolation:isolate;background:linear-gradient(180deg,#7fb6c9,#f3d9ae)}
-.sky img{position:absolute;inset:-4% 0;width:100%;height:108%;object-fit:cover;
+.sky img.skybg{position:absolute;inset:-4% 0;width:100%;height:108%;object-fit:cover;
  object-position:center;will-change:transform;
  transform:translateY(var(--par,0px))}
+.realplane{position:absolute;z-index:5;left:-46%;top:16%;width:44%;height:auto;
+ pointer-events:none;filter:drop-shadow(0 10px 14px rgba(60,50,30,.28));
+ animation:realFly 15s linear -6s infinite;will-change:left,transform}
+@keyframes realFly{
+ 0%{left:-46%;transform:translateY(14px)}
+ 18%{transform:translateY(-6px)}
+ 38%{transform:translateY(8px)}
+ 58%{transform:translateY(-10px)}
+ 78%{transform:translateY(4px)}
+ 100%{left:102%;transform:translateY(-14px)}}
 .sky::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;
  background:linear-gradient(180deg,transparent 55%,rgba(20,35,30,.28));
  transition:opacity .6s ease}
@@ -200,18 +210,6 @@ body.dark .cloud{background:rgba(210,225,240,.35)}
 .pin{position:absolute;z-index:5;font-size:1.35rem;pointer-events:none;
  filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));animation:pinDrop 2.8s ease-in-out infinite}
 @keyframes pinDrop{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.flyer{position:absolute;z-index:5;left:-12%;top:58%;font-size:1.9rem;
- line-height:1;pointer-events:none;opacity:0;
- filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));
- animation:flyAcross 13s ease-in-out infinite;will-change:left,transform,opacity}
-@keyframes flyAcross{
- 0%{left:-12%;opacity:0;transform:translateY(26px) rotate(38deg)}
- 7%{opacity:1}
- 30%{transform:translateY(-34px) rotate(46deg)}
- 55%{transform:translateY(14px) rotate(42deg)}
- 80%{transform:translateY(-44px) rotate(48deg)}
- 93%{opacity:1}
- 100%{left:104%;opacity:0;transform:translateY(-58px) rotate(50deg)}}
 .sky .caption{position:absolute;z-index:6;left:16px;bottom:12px;color:#fff;
  font-size:.86rem;font-weight:600;letter-spacing:.02em;
  text-shadow:0 1px 8px rgba(0,0,0,.55)}
@@ -328,11 +326,10 @@ ul.clean li:hover{transform:translateX(5px);color:var(--accent)}
 .city .bl{color:var(--muted);font-size:.86rem;margin-top:5px;line-height:1.45}
 .city .hint{margin-top:8px;font-size:.82rem;font-weight:700;color:var(--accent)}
 @media(max-width:560px){.sky{aspect-ratio:1792/760;border-radius:16px}
- .flyer{font-size:1.35rem}.cloud{width:86px;height:24px}
+ .realplane{width:62%;top:20%}.cloud{width:86px;height:24px}
  .sky .caption{font-size:.74rem;left:10px;bottom:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}
- .reveal{opacity:1;transform:none}.flyer{left:46%;top:34%;opacity:1;
- transform:rotate(45deg)}}
+ .reveal{opacity:1;transform:none}.realplane{left:50%;top:22%}}
 </style></head><body>
 <div class="knit"></div>
 <div class="topbar"><div class="brand">🧶 Yo<span>la</span></div>
@@ -356,7 +353,8 @@ real <b>Gemini</b> brain. Every key stays in the Sprites gateway:
 <b>zero keys on the Sprite</b>.</p>
 <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="sky" id="sky" aria-hidden="true">
-<img src="/assets/plane.webp" alt="" fetchpriority="high">
+<img class="skybg" src="/assets/sky.webp" alt="" fetchpriority="high">
+<img class="realplane" src="/assets/plane-cutout.webp" alt="">
 <div class="stars"></div><div class="moon">🌙</div><div class="sun"></div>
 <div class="cloud" style="top:16%;animation-duration:46s"></div>
 <div class="cloud" style="top:34%;animation-duration:64s;animation-delay:-28s;transform:scale(.7)"></div>
@@ -365,8 +363,7 @@ real <b>Gemini</b> brain. Every key stays in the Sprites gateway:
 <path d="M 40 250 C 260 90, 560 300, 960 80"/></svg>
 <div class="pin" style="left:3.2%;bottom:9%">📍</div>
 <div class="pin" style="right:2.6%;top:14%;animation-delay:1.1s">📍</div>
-<div class="flyer">✈️</div>
-<div class="caption">🧳 passport ready · 🎟️ ticket in hand · ☀️ wheels up</div>
+<div class="caption" data-i18n="caption">🧳 passport ready · 🎟️ ticket in hand · ☀️ wheels up</div>
 </div>
 </header>
 <main>
@@ -399,15 +396,20 @@ real <b>Gemini</b> brain. Every key stays in the Sprites gateway:
 <div class="toolbar">
 <input type="search" id="q" placeholder="Search city, interest, notes…" data-i18n-ph="searchPh" aria-label="Search trips">
 <select id="statusFilter" aria-label="Filter by status">
-<option value="" data-i18n="allStatuses">All statuses</option><option>planned</option><option>booked</option>
-<option>wishlist</option><option>done</option></select>
+<option value="" data-i18n="allStatuses">All statuses</option><option value="planned" data-i18n="stPlanned">planned</option><option value="booked" data-i18n="stBooked">booked</option>
+<option value="wishlist" data-i18n="stWishlist">wishlist</option><option value="done" data-i18n="stDone">done</option></select>
 <select id="sortBy" aria-label="Sort trips">
-<option value="date">Sort: start date</option><option value="budget">Sort: budget</option>
-<option value="days">Sort: days</option><option value="city">Sort: city</option></select>
+<option value="date" data-i18n="sortDate">Sort: start date</option><option value="budget" data-i18n="sortBudget">Sort: budget</option>
+<option value="days" data-i18n="sortDays">Sort: days</option><option value="city" data-i18n="sortCity">Sort: city</option></select>
 </div>
 <div id="trips"><div class="skel"></div><div class="skel"></div></div>
 <p class="meta" data-i18n="tapTrip">Tap a trip to see its day-by-day plan again.</p>
 </section>
+<section class="card"><details><summary data-i18n="compare">⚖️ Compare two cities</summary>
+<div class="toolbar" style="margin-top:12px">
+<select id="cmpA" aria-label="First city"></select>
+<select id="cmpB" aria-label="Second city"></select></div>
+<p class="meta" id="cmpOut"></p></details></section>
 </div>
 <div>
 <section class="card sticky"><h2><span data-i18n="askYola">💬 Ask Yola</span>
@@ -483,6 +485,7 @@ function pickCities(n=6){
     if(!picked.includes(c))picked.push(c);}
   return picked;
 }
+const CITY_TR={Istanbul:['Türkiye','İki kıta, tek silüet.'],Antalya:['Türkiye','Eski şehir, şelaleler ve turkuaz deniz.'],Paris:['Fransa','Işık şehri, müzeler ve kafeler.'],Rome:['İtalya','Antik taşlar ve hayatının en iyi makarnası.'],Barcelona:['İspanya','Gaudí renkleri, tapas ve Akdeniz ışığı.'],Amsterdam:['Hollanda','Kanallar, bisikletler ve sıcak kafeler.'],Lisbon:['Portekiz','Tramvaylar, çiniler ve Tagus kıyısında tartlar.'],Kyoto:['Japonya','Tapınaklar, bambu koruları ve sakin bahçeler.'],Dubai:['BAE','Gökdelenler, çarşılar ve çöl akşamları.'],Bangkok:['Tayland','Tapınaklar, pazarlar ve sokak lezzetleri.'],Bali:['Endonezya','Pirinç terasları, sörf ve tapınak gün batımları.'],Cappadocia:['Türkiye','Peri bacaları ve gün doğumu balonları.'],Singapore:['Singapur','Hawker merkezleri ve süper ağaçların bahçe şehri.'],['New York']:['ABD','Beş bölge, sonsuz mahalleler.'],Banff:['Kanada','Kanada Kayalıkları\u2019nda turkuaz göller.'],['Rio de Janeiro']:['Brezilya','Sugarloaf Dağı altında Copacabana.'],Valparaiso:['Şili','Pasifik üstünde duvar resimli tepeler.'],Havana:['Küba','Pastel sokaklarda klasik arabalar ve salsa.'],Cusco:['Peru','Machu Picchu yolunda İnka başkenti.'],Marrakech:['Fas','Medine renkleri, baharatlar ve nane çayı.'],Melbourne:['Avustralya','Ara sokaklar, kahve ve sokak sanatı.'],['Cape Town']:['Güney Afrika','İki okyanus üstünde Masa Dağı.'],Sydney:['Avustralya','Liman yelkenleri ve sörf plajları.'],Cairo:['Mısır','Megakentin kıyısında piramitler.'],Queenstown:['Yeni Zelanda','Ayna gölde macera başkenti.']};
 function renderCities(){
   $('#cities').innerHTML=pickCities().map(([city,country,,ico,blurb,perDay,grid,col,row],i)=>
    `<button type="button" class="city" data-city="${esc(city)}" data-perday="${perDay}"
@@ -491,9 +494,9 @@ function renderCities(){
       style="background-image:url(/assets/cities-${grid}.webp);
       background-position:${col*50}% ${row*100}%"></span>
     <b>${ico} ${esc(city)}</b>
-    <span class="ct">${esc(country)}</span>
-    <span class="bl" style="display:block">${esc(blurb)}</span>
-    <span class="hint" style="display:block">≈ ${fmt$(perDay)}/day · ${I18N[LANG].planIt}</span>
+    <span class="ct">${esc(LANG==='tr'&&CITY_TR[city]?CITY_TR[city][0]:country)}</span>
+    <span class="bl" style="display:block">${esc(LANG==='tr'&&CITY_TR[city]?CITY_TR[city][1]:blurb)}</span>
+    <span class="hint" style="display:block">≈ ${fmt$(perDay)}${esc(T('perDay'))} · ${esc(T('planIt'))}</span>
    </button>`).join('');
   document.querySelectorAll('.city').forEach(el=>el.addEventListener('click',()=>{
     const form=$('#planForm'),days=Number(form.days.value||3);
@@ -504,15 +507,20 @@ function renderCities(){
   }));
 }
 $('#shuffleCities').addEventListener('click',renderCities);
-$('#interests').innerHTML=INTERESTS.map(i=>
- `<label><input type="checkbox" name="interest" value="${i}">${i}</label>`).join('');
+function renderInterests(){
+  const checked=new Set([...document.querySelectorAll('#interests input:checked')].map(e=>e.value));
+  $('#interests').innerHTML=INTERESTS.map(i=>
+   `<label><input type="checkbox" name="interest" value="${i}"${checked.has(i)?' checked':''}>${esc(T('int'+i.charAt(0).toUpperCase()+i.slice(1))||i)}</label>`).join('');
+}
+try{renderInterests();}catch{}
+const fetchJSON=(url,ms=9000)=>fetch(url,{signal:AbortSignal.timeout(ms)})
+  .then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});
 async function load(){
-  const [overview,trips,conn]=await Promise.all([
-    fetch('/api/overview').then(r=>r.json()),
-    fetch('/api/trips').then(r=>r.json()),
-    fetch('/api/connector').then(r=>r.json())]);
-  OVERVIEW=overview;TRIPS=trips;
-  renderStats();renderTrips();renderConn(conn);
+  fetchJSON('/api/connector',20000).then(renderConn).catch(()=>{});
+  const [overview,trips]=await Promise.all([
+    fetchJSON('/api/overview'),fetchJSON('/api/trips')]);
+  OVERVIEW=overview;TRIPS=Array.isArray(trips)?trips:[];
+  renderStats();renderTrips();
 }
 function countUp(el,target,format){
   const t0=performance.now(),dur=800;
@@ -520,6 +528,7 @@ function countUp(el,target,format){
     el.textContent=format(target*e);if(k<1)requestAnimationFrame(tick);})(t0);
 }
 function renderStats(){
+  if(!OVERVIEW)return;
   const t=OVERVIEW.totals;
   const items=[['✈️',t.planned,T('plannedTrips'),v=>Math.round(v)],
     ['📅',t.days,T('travelDays'),v=>Math.round(v)],
@@ -527,8 +536,8 @@ function renderStats(){
     ['🌍',t.cities,T('citiesSaved'),v=>Math.round(v)]];
   $('#stats').innerHTML=items.map(([ico,,label])=>
     `<div class="stat"><b>${ico} <span class="num">0</span></b><span>${label}</span></div>`).join('')
-    +(OVERVIEW.next_trip?`<div class="stat"><b>🧳 ${esc(OVERVIEW.next_trip.city)}</b><span>next trip${OVERVIEW.next_trip.start_date?' · '+esc(OVERVIEW.next_trip.start_date):''}</span></div>`
-      :`<div class="stat"><b>🧶 Ready</b><span>plan your first trip</span></div>`);
+    +(OVERVIEW.next_trip?`<div class="stat"><b>🧳 ${esc(OVERVIEW.next_trip.city)}</b><span>${esc(T('nextTrip'))}${OVERVIEW.next_trip.start_date?' · '+esc(OVERVIEW.next_trip.start_date):''}</span></div>`
+      :`<div class="stat"><b>${esc(T('ready'))}</b><span>${esc(T('planFirst'))}</span></div>`);
   document.querySelectorAll('#stats .num').forEach((el,i)=>countUp(el,items[i][1],items[i][3]));
 }
 function renderTrips(){
@@ -539,18 +548,18 @@ function renderTrips(){
     :sort==='days'?b.days-a.days
     :sort==='city'?a.city.localeCompare(b.city)
     :(a.start_date||'9999').localeCompare(b.start_date||'9999'));
-  $('#tripCount').textContent=rows.length+' of '+TRIPS.length+' shown';
+  $('#tripCount').textContent=T('shown').replace('{a}',rows.length).replace('{b}',TRIPS.length);
   $('#trips').innerHTML=rows.length?rows.map((t,i)=>
    `<article class="trip" data-id="${esc(t.id)}" tabindex="0" style="animation-delay:${Math.min(i*0.05,0.4)}s">
     <div class="thumb" aria-hidden="true">${cityIcon(t.city)}</div>
-    <div class="row"><h3>📍 ${esc(t.city)} <span class="stamp">${esc(t.status)}</span></h3><span class="price">${fmt$(t.budget_usd)}</span></div>
-    <div class="meta"><span class="badge">${esc(t.status)}</span>
-    <span class="badge">${t.days} day(s)</span>
-    <span class="badge">${fmt$(t.budget_usd/Math.max(1,t.days))}/day</span>
+    <div class="row"><h3>📍 ${esc(t.city)} <span class="stamp">${esc(T('st'+t.status.charAt(0).toUpperCase()+t.status.slice(1))||t.status)}</span></h3><span class="price">${fmt$(t.budget_usd)}</span></div>
+    <div class="meta"><span class="badge">${esc(T('st'+t.status.charAt(0).toUpperCase()+t.status.slice(1))||t.status)}</span>
+    <span class="badge">${t.days} ${esc(T('daysWord'))}</span>
+    <span class="badge">${fmt$(t.budget_usd/Math.max(1,t.days))}${esc(T('perDay'))}</span>
     ${t.start_date?`<span class="badge">${esc(t.start_date)}${t.end_date?' → '+esc(t.end_date):''}</span>`:''}
-    ${t.interests.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</div>
+    ${t.interests.map(x=>`<span class="badge">${esc(T('int'+x.charAt(0).toUpperCase()+x.slice(1))||x)}</span>`).join('')}</div>
     ${t.notes?`<div class="meta">${esc(t.notes)}</div>`:''}</article>`).join('')
-   :'<p class="meta">No trips match yet. Sketch one above. ✈️</p>';
+   :'<p class="meta">'+esc(T('noTrips'))+'</p>';
   document.querySelectorAll('.trip').forEach(el=>{
     const open=()=>showPlan(TRIPS.find(t=>t.id===el.dataset.id));
     el.addEventListener('click',open);
@@ -585,10 +594,10 @@ const RATES={USD:1,EUR:0.92,GBP:0.79,TRY:34.5,JPY:155,CHF:0.88,AUD:1.52,CAD:1.36
 function countdown(t){
   if(!t.start_date)return'';
   const diff=Math.ceil((Date.parse(t.start_date)-Date.now())/86400000);
-  if(diff>1)return`⏳ <b>${diff} days</b> to go!`;
-  if(diff===1)return'⏳ <b>Tomorrow!</b>';
-  if(diff===0)return'🎉 <b>Today is the day!</b>';
-  return'🧳 Trip in progress / done';
+  if(diff>1)return T('daysLeft').replace('{n}',diff);
+  if(diff===1)return T('tomorrow');
+  if(diff===0)return T('todayDay');
+  return T('tripDone');
 }
 function favs(){try{return JSON.parse(localStorage.getItem('yola-favs')||'[]')}catch{return[]}}
 function renderPlan(p){
@@ -604,7 +613,7 @@ function renderPlan(p){
      <div class="slides"><div class="strip">${cityGallery(t.city)}</div></div>
      <div class="dots"><i></i><i style="animation-delay:1s"></i><i style="animation-delay:2s"></i><i style="animation-delay:3s"></i><i style="animation-delay:4s"></i></div>
      <div class="cap">📍 ${esc(t.city)}${p.country?' · '+esc(p.country):''}
-     <small>${t.days} day(s) · ${fmt$(t.budget_usd)}${t.start_date?' · '+esc(t.start_date)+(t.end_date?' → '+esc(t.end_date):''):''}</small></div></div>
+     <small>${t.days} ${esc(T('daysWord'))} · ${fmt$(t.budget_usd)}${t.start_date?' · '+esc(t.start_date)+(t.end_date?' → '+esc(t.end_date):''):''}</small></div></div>
     <div class="toolbar">
       <button type="button" class="ghost" id="favBtn">${isFav?T('favOn'):T('fav')}</button>
       <button type="button" class="ghost" id="shareBtn">${T('share')}</button>
@@ -615,8 +624,8 @@ function renderPlan(p){
       `<button type="button" role="tab" class="tab${i===0?' on':''}" data-tab="${id}">${label}</button>`).join('')}</div>
     <div class="tabpane" data-pane="overview">
       ${p.tip?`<p class="meta">💡 ${esc(p.tip)}</p>`:''}
-      <p class="meta">${fmt$(p.per_day_usd)}/day${t.travellers>1?' · '+fmt$(p.per_person_per_day_usd)+'/person/day':''}
-      · daily spend estimate ≈ ${fmt$(p.per_day_usd*0.62)} after stay & flights</p>
+      <p class="meta">${fmt$(p.per_day_usd)}${esc(T('perDay'))}${t.travellers>1?' · '+fmt$(p.per_person_per_day_usd)+esc(T('perPersonDay')):''}
+      · ${esc(T('dailySpend'))} ≈ ${fmt$(p.per_day_usd*0.62)} ${esc(T('afterStay'))}</p>
       ${p.days_plan.map((d,i)=>`<div class="day" style="animation:rise .45s ${Math.min(i*0.07,0.5)}s both"><h3><span class="num">${T('day')} ${d.day}</span> ${DAY_ICONS[i%DAY_ICONS.length]} · ${esc(d.title)}</h3>
         <p><b>${T('morning')}</b> ${esc(d.morning)}</p><p><b>${T('afternoon')}</b> ${esc(d.afternoon)}</p>
         <p><b>${T('evening')}</b> ${esc(d.evening)}</p></div>`).join('')}
@@ -633,23 +642,23 @@ function renderPlan(p){
       <div class="hotels">${(p.flights||[]).map((f,i)=>
        `<div class="hotel">${hotelSlides(i+1)}
         <div class="row"><b>${f.icon} ${esc(f.name)}</b>
-        <span class="price">${fmt$(f.price_usd)}<small>/person</small></span></div>
-        <div class="meta">🕐 departs ${esc(f.depart)} · ${f.duration_h}h · ${f.stops?'1 stop':'direct'}
-        ${f.fits_budget?'· <span class="stamp">fits budget</span>':'· above transport share'}</div>
-        <div class="meta">≈ ${fmt$(f.total_usd)} total for ${t.travellers} traveller(s)</div>
+        <span class="price">${fmt$(f.price_usd)}<small>${esc(T('perPerson'))}</small></span></div>
+        <div class="meta">🕐 ${esc(T('departs'))} ${esc(f.depart)} · ${f.duration_h}h · ${f.stops?esc(T('stop1')):esc(T('direct'))}
+        ${f.fits_budget?'· <span class="stamp">'+esc(T('fits'))+'</span>':'· '+esc(T('aboveTransport'))}</div>
+        <div class="meta">≈ ${fmt$(f.total_usd)} ${esc(T('totalFor'))} ${t.travellers} ${esc(T('travellersWord'))}</div>
        </div>`).join('')}</div>
-      <p class="meta">Example options sized to your budget — estimates, not live fares. Check current prices before booking.</p>
+      <p class="meta">${esc(T('estNote'))}</p>
       <h3 style="margin:16px 0 8px">${T('hotels')}</h3>
       <div class="hotels">${(p.hotels||[]).map((h,i)=>
        `<div class="hotel">${hotelSlides(i)}
         <div class="row"><b>${h.icon} ${esc(h.name)}</b>
-        <span class="price">${fmt$(h.nightly_usd)}<small>/night</small></span></div>
-        <div class="meta">📍 ${esc(h.area)} · ⭐ ${h.score.toFixed(1)} typical guest score
-        ${h.fits_budget?'· <span class="stamp">fits budget</span>':'· above lodging share'}</div>
+        <span class="price">${fmt$(h.nightly_usd)}<small>${esc(T('night'))}</small></span></div>
+        <div class="meta">📍 ${esc(h.area)} · ⭐ ${h.score.toFixed(1)} ${esc(T('guestScore'))}
+        ${h.fits_budget?'· <span class="stamp">'+esc(T('fits'))+'</span>':'· '+esc(T('aboveLodging'))}</div>
         <div class="meta">${esc(h.blurb)}</div>
-        <div class="meta">≈ ${fmt$(h.total_usd)} for ${t.days} night(s)${h.rooms>1?', '+h.rooms+' rooms':''}</div>
+        <div class="meta">≈ ${fmt$(h.total_usd)} · ${t.days} ${esc(T('nightsWord'))}${h.rooms>1?', '+h.rooms+' '+esc(T('roomsWord')):''}</div>
        </div>`).join('')}</div>
-      <p class="meta">Example stay types sized to your lodging budget — estimates, not live prices or real listings.</p>
+      <p class="meta">${esc(T('estNote'))}</p>
     </div>
     <div class="tabpane" data-pane="map" hidden>
       <h3 style="margin:4px 0 8px">${T('route')}</h3>
@@ -657,18 +666,18 @@ function renderPlan(p){
         <path d="M ${(p.route||[]).map(r=>r.x+' '+r.y).join(' L ')}"/>
         ${(p.route||[]).map(r=>`<g><circle cx="${r.x}" cy="${r.y}" r="2.6"/><text x="${r.x}" y="${r.y-4}" text-anchor="middle">📍${r.day}</text></g>`).join('')}
       </svg>
-      <p class="meta">${(p.route||[]).map(r=>`Day ${r.day}: ${esc(r.label)}`).join(' · ')}</p>
+      <p class="meta">${(p.route||[]).map(r=>`${esc(T('day'))} ${r.day}: ${esc(r.label)}`).join(' · ')}</p>
       <h3 style="margin:14px 0 8px">${T('weather')}</h3>
       <div class="weather">${(p.weather||[]).map(w=>
-       `<div class="wday"><b>Day ${w.day}</b><span class="wico">${w.icon}</span>
+       `<div class="wday"><b>${esc(T('day'))} ${w.day}</b><span class="wico">${w.icon}</span>
         ${w.high_c}° / ${w.low_c}°C<div class="meta">${esc(w.label)}</div></div>`).join('')}</div>
-      <p class="meta">Seasonal estimate for planning — not a live forecast. Check the forecast before you pack.</p>
+      <p class="meta">${esc(T('weatherNote'))}</p>
     </div>
     <div class="tabpane" data-pane="food" hidden>
       <h3 style="margin:4px 0 8px">${T('foodTry')}</h3>
       <div class="hotels">${(pr.food||[]).map((f,i)=>
        `<div class="hotel">${hotelSlides(i+2)}<b>🍴 ${esc(f)}</b>
-        <div class="meta">A ${esc(t.city)} favourite — ask locals where they eat it.</div></div>`).join('')}</div>
+        <div class="meta">${esc(T('favLocal').replace('{city}',t.city))}</div></div>`).join('')}</div>
       <h3 style="margin:16px 0 8px">${T('sightsGal')}</h3>
       <div class="slides" style="height:210px"><div class="strip">${cityGallery(t.city)}</div></div>
       <ul class="clean" style="margin-top:10px">${(pr.sights||[]).map(s=>`<li>📍 ${esc(s)}</li>`).join('')}</ul>
@@ -679,14 +688,14 @@ function renderPlan(p){
       <ul class="clean">${(pr.transport||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
       <h3 style="margin:14px 0 6px">${T('emergency')}</h3>
       <ul class="clean">${(pr.emergency||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-      <p class="meta">General guidance only — always confirm official, current rules.</p>
+      <p class="meta">${esc(T('generalNote'))}</p>
     </div>
     <div class="tabpane" data-pane="tools" hidden>
       <h3 style="margin:4px 0 8px">${T('converter')}</h3>
       <div class="toolbar"><input type="number" id="convAmt" value="${Math.round(t.budget_usd)}" min="0" style="max-width:140px">
       <select id="convCur">${Object.keys(RATES).filter(c=>c!=='USD').map(c=>`<option>${c}</option>`).join('')}</select>
       <b id="convOut"></b></div>
-      <p class="meta">Approximate rates for planning — check live rates before exchanging.</p>
+      <p class="meta">${esc(T('rateNote'))}</p>
       <h3 style="margin:16px 0 8px">${T('split')}</h3>
       <div class="toolbar"><label class="f">${T('people')}<input type="number" id="splitN" value="${t.travellers}" min="1" max="30"></label>
       <label class="f">${T('total')}<input type="number" id="splitTotal" value="${Math.round(t.budget_usd)}" min="0"></label>
@@ -695,15 +704,15 @@ function renderPlan(p){
       <div class="toolbar"><input type="number" id="alertAmt" placeholder="${T('alertPh')}" min="0" style="max-width:180px">
       <button type="button" class="ghost" id="alertBtn">${T('setAlert')}</button>
       <span class="meta" id="alertMsg"></span></div>
-      <p class="meta">Saved on this device; Yola checks it against plans you sketch here (no live fare tracking).</p>
+      <p class="meta">${esc(T('alertNote'))}</p>
       <h3 style="margin:16px 0 8px">${T('journal')}</h3>
       <textarea id="journal" rows="4" placeholder="${T('journalPh')}"
         style="width:100%;font:inherit;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px"></textarea>
-      <p class="meta">Saved automatically on this device.</p>
+      <p class="meta">${esc(T('journalNote'))}</p>
       <h3 style="margin:16px 0 8px">${T('yourPhotos')}</h3>
       <input type="file" id="photoUp" accept="image/*" multiple>
       <div class="myphotos" id="myPhotos"></div>
-      <p class="meta">Photos stay in your browser session — nothing is uploaded.</p>
+      <p class="meta">${esc(T('photosNote'))}</p>
     </div>`;
   requestAnimationFrame(()=>document.querySelectorAll('.bbar .track i')
     .forEach(el=>el.style.width=el.dataset.w+'%'));
@@ -715,7 +724,7 @@ function renderPlan(p){
     let f=favs();const on=f.includes(t.id);
     f=on?f.filter(x=>x!==t.id):[...f,t.id];
     try{localStorage.setItem('yola-favs',JSON.stringify(f))}catch{}
-    $('#favBtn').textContent=on?'🤍 Add to favourites':'❤️ Favourite';renderTrips();});
+    $('#favBtn').textContent=on?T('fav'):T('favOn');renderTrips();});
   $('#shareBtn').addEventListener('click',async()=>{
     const url=location.origin+location.pathname+share;
     history.replaceState(null,'',share);
@@ -735,8 +744,8 @@ function renderPlan(p){
     const v=Number($('#alertAmt').value||0);if(!v)return;
     try{localStorage.setItem('yola-alert-'+t.city.toLowerCase(),String(v))}catch{}
     $('#alertMsg').textContent=t.budget_usd<=v
-      ?'🎉 This plan is already under your alert price!'
-      :'Alert set for '+t.city+' under '+fmt$(v)+'.';});
+      ?T('alertUnder')
+      :T('alertSet').replace('{city}',t.city).replace('{amt}',fmt$(v));});
   const jKey='yola-journal-'+t.id,journal=$('#journal');
   try{journal.value=localStorage.getItem(jKey)||''}catch{}
   journal.addEventListener('input',()=>{
@@ -752,7 +761,7 @@ function renderPlan(p){
   const DAY=86400000,iso=d=>d.toISOString().slice(0,10);
   function fromRange(){if(!start.value||!end.value)return;
     if(end.value<start.value){end.value=start.value;
-      $('#planMsg').textContent='⚠️ End date moved to the start date.';}
+      $('#planMsg').textContent=T('endMoved');}
     days.value=Math.min(30,Math.round((Date.parse(end.value)-Date.parse(start.value))/DAY)+1);}
   function fromDays(){if(!start.value)return;
     end.min=start.value;
@@ -769,12 +778,12 @@ $('#planForm').addEventListener('submit',async e=>{e.preventDefault();
   if(f.get('start_date'))trip.start_date=f.get('start_date');
   if(f.get('end_date'))trip.end_date=f.get('end_date');
   if(trip.start_date&&trip.end_date&&trip.end_date<trip.start_date){
-    $('#planMsg').textContent='⚠️ End date cannot be before the start date.';return;}
-  $('#planMsg').textContent='Sketching…';
+    $('#planMsg').textContent=T('endBefore');return;}
+  $('#planMsg').textContent=T('sketching');
   const r=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({trip,save:true})});
-  if(r.ok){renderPlan(await r.json());$('#planMsg').textContent='Saved to your trips. 🧳';load();}
-  else $('#planMsg').textContent='Could not sketch that plan.';});
+  if(r.ok){renderPlan(await r.json());$('#planMsg').textContent=T('savedMsg');load();}
+  else $('#planMsg').textContent=T('planFail');});
 ['q','statusFilter','sortBy'].forEach(id=>$('#'+id).addEventListener('input',renderTrips));
 function renderConn(conn){
   const pine=conn.pinecone||{},llm=conn.llm||{};
@@ -782,15 +791,14 @@ function renderConn(conn){
   $('#pineDot').className='status-dot'+(pine.state==='connected'?' on':'');
   const live=llm.state==='connected';
   $('#llmState').textContent=live?(llm.provider+(llm.model?' · '+llm.model:'')+' connected'):'local retrieval mode';
-  $('#llmDetail').textContent=live?'Real model answers, grounded in your saved trips and Pinecone memory.':(llm.detail||'');
+  $('#llmDetail').textContent=live?T('connLive'):(llm.detail||'');
   $('#llmDot').className='status-dot'+(live?' on':'');
   $('#chatMode').textContent=live
-    ?'🟢 Live model chat — ask for a plan, budget tweaks or local tips.'
-    :'No LLM connector attached yet, so answers are composed from your saved trips and Pinecone memory (local retrieval mode).';
+    ?T('chatLive'):T('chatLocal');
 }
 const themeBtn=$('#themeBtn');
 function setTheme(dark){document.body.classList.toggle('dark',dark);
-  themeBtn.textContent=dark?'☀️ Light':'🌙 Dark';
+  try{themeBtn.textContent=dark?T('light'):T('dark');}catch{themeBtn.textContent=dark?'☀️ Light':'🌙 Dark';}
   try{localStorage.setItem('yola-theme',dark?'dark':'light')}catch{}}
 themeBtn.addEventListener('click',()=>setTheme(!document.body.classList.contains('dark')));
 try{setTheme(localStorage.getItem('yola-theme')==='dark')}catch{}
@@ -834,9 +842,9 @@ async function ask(message){
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({message})});
     data=await r.json();
-  }catch(err){data={answer:'The trip desk hiccuped reaching the Sprite. Try again in a moment.',mode:'error'};}
+  }catch(err){data={answer:T('chatErr'),mode:'error'};}
   await sleep(Math.max(0,700-(Date.now()-started)));
-  await streamInto(typing,data.answer||'No answer came back.',
+  await streamInto(typing,data.answer||T('noAnswer'),
     data.mode==='local retrieval'?'local retrieval mode — composed from your saved trips + memory'
       :data.mode&&data.mode.startsWith('llm:')?'answered by '+data.mode.slice(4)+' via Sprites gateway'
       :data.mode||'');
@@ -846,11 +854,29 @@ async function ask(message){
 $('#chatForm').addEventListener('submit',e=>{e.preventDefault();
   const v=$('#chatInput').value.trim();if(!v)return;$('#chatInput').value='';ask(v);});
 $('#clearChat').addEventListener('click',()=>{log.innerHTML='';greet();});
-['Plan 3 days in Istanbul, budget $900','What should I pack?',
- 'How should I split a $600 budget?','Show my saved trips',
- 'Cheap eats in Kyoto?','A slow weekend in Antalya'].forEach(q=>{
-  const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=q;
-  b.addEventListener('click',()=>ask(q));$('#chips').appendChild(b);});
+const CHIPS={
+en:['Plan 3 days in Istanbul, budget $900','What should I pack?','How should I split a $600 budget?','Show my saved trips','Cheap eats in Kyoto?','A slow weekend in Antalya'],
+tr:['İstanbul\u2019da 3 gün planla, bütçe 900 dolar','Ne paketlemeliyim?','600 dolar bütçeyi nasıl böleyim?','Kayıtlı gezilerimi göster','Kyoto\u2019da ucuz yemek?','Antalya\u2019da sakin bir hafta sonu'],
+es:['Planifica 3 días en Estambul, presupuesto $900','¿Qué debo empacar?','Muestra mis viajes guardados','Comida barata en Kioto?'],
+fr:['Planifie 3 jours à Istanbul, budget 900 $','Que dois-je emporter ?','Montre mes voyages enregistrés','Manger pas cher à Kyoto ?'],
+de:['Plane 3 Tage in Istanbul, Budget 900 $','Was soll ich einpacken?','Zeig meine gespeicherten Reisen','Günstig essen in Kyoto?'],
+it:['Pianifica 3 giorni a Istanbul, budget $900','Cosa devo mettere in valigia?','Mostra i miei viaggi salvati','Mangiare economico a Kyoto?'],
+pt:['Planeia 3 dias em Istambul, orçamento $900','O que devo levar?','Mostra as minhas viagens guardadas','Comida barata em Quioto?'],
+ru:['Спланируй 3 дня в Стамбуле, бюджет $900','Что взять с собой?','Покажи мои сохранённые поездки','Дешёвая еда в Киото?'],
+ar:['خطط 3 أيام في إسطنبول، الميزانية 900 دولار','ماذا أحزم؟','اعرض رحلاتي المحفوظة','طعام رخيص في كيوتو؟'],
+zh:['规划伊斯坦布尔3天，预算900美元','我该带什么？','显示我保存的旅行','京都便宜美食？'],
+ja:['イスタンブール3日間、予算900ドルで計画して','何を持っていくべき？','保存した旅行を見せて','京都の安い食事は？'],
+ko:['이스탄불 3일 계획, 예산 900달러','무엇을 챙겨야 하나요?','저장한 여행 보여줘','교토 저렴한 음식?'],
+hi:['इस्तांबुल में 3 दिन की योजना, बजट $900','क्या पैक करूँ?','मेरी सहेजी यात्राएँ दिखाओ','क्योटो में सस्ता खाना?'],
+nl:['Plan 3 dagen in Istanbul, budget $900','Wat moet ik inpakken?','Toon mijn opgeslagen reizen','Goedkoop eten in Kyoto?'],
+pl:['Zaplanuj 3 dni w Stambule, budżet $900','Co spakować?','Pokaż moje zapisane podróże','Tanie jedzenie w Kioto?']};
+function renderChips(){
+  const box=$('#chips');if(!box)return;box.innerHTML='';
+  (CHIPS[LANG]||CHIPS.en).forEach(q=>{
+    const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=q;
+    b.addEventListener('click',()=>ask(q));box.appendChild(b);});
+}
+try{renderChips();}catch{}
 /* ---- i18n: 15 languages, persisted, RTL-aware ---- */
 const I18N={
 en:{hero:'Plan the trip. <em>Wear the sweater.</em>',whereNext:'🌍 Where to next?',freshCities:'fresh cities every visit',shuffle:'🔀 Shuffle',tapCity:'Tap a city and Yola sketches the plan right away.',planTrip:'✈️ Plan a trip',city:'City',days:'Days',budget:'Budget (USD)',travellers:'Travellers',startDate:'Start date',endDate:'End date',sketch:'Sketch my plan',savedTrips:'🧳 Saved trips',searchPh:'Search city, interest, notes…',allStatuses:'All statuses',tapTrip:'Tap a trip to see its day-by-day plan again.',askYola:'💬 Ask Yola',clear:'Clear',chatPh:'Plan 3 days in Rome, budget $800…',send:'Send',connectors:'🔌 Sprites connectors',pineMemory:'Pinecone trip memory',chatModel:'Chat model',footer:'Built for Fly.io Hack-mas 2026 · Grand Prize quality, Ugliest Sweater warmth 🧶',planIt:'plan it →'},
@@ -870,7 +896,7 @@ nl:{hero:'Plan de reis. <em>Draag de trui.</em>',whereNext:'🌍 Waarheen nu?',f
 pl:{hero:'Zaplanuj podróż. <em>Załóż sweter.</em>',whereNext:'🌍 Dokąd dalej?',freshCities:'nowe miasta przy każdej wizycie',shuffle:'🔀 Losuj',tapCity:'Dotknij miasta, a Yola od razu naszkicuje plan.',planTrip:'✈️ Zaplanuj podróż',city:'Miasto',days:'Dni',budget:'Budżet (USD)',travellers:'Podróżnicy',startDate:'Data rozpoczęcia',endDate:'Data zakończenia',sketch:'Naszkicuj mój plan',savedTrips:'🧳 Zapisane podróże',searchPh:'Szukaj miasta, zainteresowań, notatek…',allStatuses:'Wszystkie statusy',tapTrip:'Dotknij podróży, aby zobaczyć plan dzień po dniu.',askYola:'💬 Zapytaj Yolę',clear:'Wyczyść',chatPh:'3 dni w Rzymie, budżet 800$…',send:'Wyślij',connectors:'🔌 Łączniki Sprites',pineMemory:'Pamięć podróży Pinecone',chatModel:'Model czatu',footer:'Zbudowano na Fly.io Hack-mas 2026 🧶',planIt:'planuj →'}};
 /* extended UI strings: every label in every language */
 const X={
-en:{tagline:'A personal travel-planner agent on a <b>Fly.io Sprite</b> — city, budget and days in; day-by-day plans, budget split, Pinecone memory and a real <b>Gemini</b> chat out. <b>Zero keys on the Sprite.</b>',overview:'📋 Overview',stay:'✈️ Flights & hotels',map:'🗺️ Map & weather',foodTab:'🍽️ Food & sights',practical:'🧭 Practical',tools:'🧰 Tools',fav:'🤍 Add to favourites',favOn:'❤️ Favourite',share:'🔗 Copy share link',copied:'Link copied ✓',budgetBreak:'Budget breakdown',packing:'🎒 Packing checklist',weatherAware:'(weather-aware)',flights:'🛫 Flight options',hotels:'🏨 Stays that fit your budget',estNote:'Example options sized to your budget — estimates, not live prices. Check current rates before booking.',route:'🗺️ Day-by-day route',weather:'🌦️ Weather outlook',weatherNote:'Seasonal estimate — not a live forecast.',foodTry:'🍽️ Local food to try',sightsGal:'📸 Sights gallery',visa:'🛂 Visa',getting:'🚇 Getting around',emergency:'🆘 Emergency & useful',generalNote:'General guidance only — confirm official rules.',converter:'💱 Currency converter',split:'👥 Group expense split',people:'People',total:'Total (USD)',perPerson:'per person',alert:'🔔 Price alert',alertPh:'Alert me under $…',setAlert:'Set alert',journal:'📓 Travel journal',journalPh:'Notes for this trip…',yourPhotos:'🖼️ Your photos',compare:'⚖️ Compare two cities',plannedTrips:T('plannedTrips'),travelDays:T('travelDays'),plannedBudget:T('plannedBudget'),citiesSaved:T('citiesSaved'),nextTrip:T('nextTrip'),day:'Day',morning:'🌅 Morning',afternoon:'☀️ Afternoon',evening:'🌙 Evening',perDay:'/day',night:'/night',fits:'fits budget',greet:'Hello traveller! I am **Yola**. Tell me a city, your budget and how many days — or tap a suggestion above.'},
+en:{tagline:'A personal travel-planner agent on a <b>Fly.io Sprite</b> — city, budget and days in; day-by-day plans, budget split, Pinecone memory and a real <b>Gemini</b> chat out. <b>Zero keys on the Sprite.</b>',overview:'📋 Overview',stay:'✈️ Flights & hotels',map:'🗺️ Map & weather',foodTab:'🍽️ Food & sights',practical:'🧭 Practical',tools:'🧰 Tools',fav:'🤍 Add to favourites',favOn:'❤️ Favourite',share:'🔗 Copy share link',copied:'Link copied ✓',budgetBreak:'Budget breakdown',packing:'🎒 Packing checklist',weatherAware:'(weather-aware)',flights:'🛫 Flight options',hotels:'🏨 Stays that fit your budget',estNote:'Example options sized to your budget — estimates, not live prices. Check current rates before booking.',route:'🗺️ Day-by-day route',weather:'🌦️ Weather outlook',weatherNote:'Seasonal estimate — not a live forecast.',foodTry:'🍽️ Local food to try',sightsGal:'📸 Sights gallery',visa:'🛂 Visa',getting:'🚇 Getting around',emergency:'🆘 Emergency & useful',generalNote:'General guidance only — confirm official rules.',converter:'💱 Currency converter',split:'👥 Group expense split',people:'People',total:'Total (USD)',perPerson:'per person',alert:'🔔 Price alert',alertPh:'Alert me under $…',setAlert:'Set alert',journal:'📓 Travel journal',journalPh:'Notes for this trip…',yourPhotos:'🖼️ Your photos',compare:'⚖️ Compare two cities',plannedTrips:'planned trips',travelDays:'travel days',plannedBudget:'planned budget',citiesSaved:'cities saved',nextTrip:'next trip',day:'Day',morning:'🌅 Morning',afternoon:'☀️ Afternoon',evening:'🌙 Evening',perDay:'/day',night:'/night',fits:'fits budget',greet:'Hello traveller! I am **Yola**. Tell me a city, your budget and how many days — or tap a suggestion above.'},
 tr:{tagline:'<b>Fly.io Sprite</b> üzerinde kişisel seyahat planlayıcı — şehir, bütçe ve gün gir; gün gün plan, bütçe dağılımı, Pinecone hafızası ve gerçek <b>Gemini</b> sohbeti al. <b>Sprite\u2019ta sıfır anahtar.</b>',overview:'📋 Genel bakış',stay:'✈️ Uçuş & oteller',map:'🗺️ Harita & hava',foodTab:'🍽️ Yemek & gezilecekler',practical:'🧭 Pratik bilgiler',tools:'🧰 Araçlar',fav:'🤍 Favorilere ekle',favOn:'❤️ Favori',share:'🔗 Paylaşım linkini kopyala',copied:'Link kopyalandı ✓',budgetBreak:'Bütçe dağılımı',packing:'🎒 Bavul listesi',weatherAware:'(hava durumuna göre)',flights:'🛫 Uçak bileti seçenekleri',hotels:'🏨 Bütçene uygun oteller',estNote:'Bütçene göre örnek seçenekler — tahmini, canlı fiyat değil. Rezervasyondan önce güncel fiyatı kontrol et.',route:'🗺️ Gün gün rota',weather:'🌦️ Hava durumu görünümü',weatherNote:'Mevsimsel tahmin — canlı tahmin değil.',foodTry:'🍽️ Tadılacak yerel yemekler',sightsGal:'📸 Gezilecek yerler galerisi',visa:'🛂 Vize',getting:'🚇 Ulaşım rehberi',emergency:'🆘 Acil & faydalı',generalNote:'Yalnızca genel bilgi — resmi kuralları doğrula.',converter:'💱 Para birimi çevirici',split:'👥 Grup masraf bölüşme',people:'Kişi',total:'Toplam (USD)',perPerson:'kişi başı',alert:'🔔 Fiyat alarmı',alertPh:'Şunun altında haber ver $…',setAlert:'Alarm kur',journal:'📓 Seyahat günlüğü',journalPh:'Bu gezi için notlar…',yourPhotos:'🖼️ Fotoğrafların',compare:'⚖️ İki şehri karşılaştır',plannedTrips:'planlanan gezi',travelDays:'seyahat günü',plannedBudget:'planlanan bütçe',citiesSaved:'kayıtlı şehir',nextTrip:'sıradaki gezi',day:'Gün',morning:'🌅 Sabah',afternoon:'☀️ Öğleden sonra',evening:'🌙 Akşam',perDay:'/gün',night:'/gece',fits:'bütçeye uygun',greet:'Merhaba gezgin! Ben **Yola**. Bir şehir, bütçen ve kaç gün söyle — ya da yukarıdan bir öneriye dokun.'},
 es:{tagline:'Agente personal de viajes en un <b>Sprite de Fly.io</b>: ciudad, presupuesto y días; planes día a día, reparto de presupuesto, memoria Pinecone y chat <b>Gemini</b> real. <b>Cero claves en el Sprite.</b>',overview:'📋 Resumen',stay:'✈️ Vuelos y hoteles',map:'🗺️ Mapa y clima',foodTab:'🍽️ Comida y lugares',practical:'🧭 Práctico',tools:'🧰 Herramientas',fav:'🤍 Añadir a favoritos',favOn:'❤️ Favorito',share:'🔗 Copiar enlace',copied:'Enlace copiado ✓',budgetBreak:'Reparto del presupuesto',packing:'🎒 Lista de equipaje',weatherAware:'(según el clima)',flights:'🛫 Opciones de vuelo',hotels:'🏨 Alojamientos según tu presupuesto',estNote:'Opciones de ejemplo según tu presupuesto: estimaciones, no precios en vivo.',route:'🗺️ Ruta día a día',weather:'🌦️ Pronóstico del clima',weatherNote:'Estimación estacional, no pronóstico en vivo.',foodTry:'🍽️ Comida local para probar',sightsGal:'📸 Galería de lugares',visa:'🛂 Visa',getting:'🚇 Cómo moverse',emergency:'🆘 Emergencias y útil',generalNote:'Solo orientación general: confirma las normas oficiales.',converter:'💱 Conversor de moneda',split:'👥 Dividir gastos en grupo',people:'Personas',total:'Total (USD)',perPerson:'por persona',alert:'🔔 Alerta de precio',alertPh:'Avísame bajo $…',setAlert:'Crear alerta',journal:'📓 Diario de viaje',journalPh:'Notas de este viaje…',yourPhotos:'🖼️ Tus fotos',compare:'⚖️ Comparar dos ciudades',plannedTrips:'viajes planeados',travelDays:'días de viaje',plannedBudget:'presupuesto planeado',citiesSaved:'ciudades guardadas',nextTrip:'próximo viaje',day:'Día',morning:'🌅 Mañana',afternoon:'☀️ Tarde',evening:'🌙 Noche',perDay:'/día',night:'/noche',fits:'encaja en el presupuesto',greet:'¡Hola viajero! Soy **Yola**. Dime una ciudad, tu presupuesto y cuántos días.'},
 fr:{tagline:'Agent de voyage personnel sur un <b>Sprite Fly.io</b> : ville, budget et jours ; plans jour par jour, répartition du budget, mémoire Pinecone et vrai chat <b>Gemini</b>. <b>Zéro clé sur le Sprite.</b>',overview:'📋 Aperçu',stay:'✈️ Vols et hôtels',map:'🗺️ Carte et météo',foodTab:'🍽️ Cuisine et lieux',practical:'🧭 Pratique',tools:'🧰 Outils',fav:'🤍 Ajouter aux favoris',favOn:'❤️ Favori',share:'🔗 Copier le lien',copied:'Lien copié ✓',budgetBreak:'Répartition du budget',packing:'🎒 Liste de bagages',weatherAware:'(selon la météo)',flights:'🛫 Options de vol',hotels:'🏨 Hébergements selon votre budget',estNote:'Exemples selon votre budget : estimations, pas des prix en direct.',route:'🗺️ Itinéraire jour par jour',weather:'🌦️ Météo prévue',weatherNote:'Estimation saisonnière, pas une prévision en direct.',foodTry:'🍽️ Plats locaux à goûter',sightsGal:'📸 Galerie des lieux',visa:'🛂 Visa',getting:'🚇 Se déplacer',emergency:'🆘 Urgences et utile',generalNote:'Conseils généraux : confirmez les règles officielles.',converter:'💱 Convertisseur de devises',split:'👥 Partage des frais',people:'Personnes',total:'Total (USD)',perPerson:'par personne',alert:'🔔 Alerte prix',alertPh:'M\u2019alerter sous $…',setAlert:'Créer l\u2019alerte',journal:'📓 Journal de voyage',journalPh:'Notes pour ce voyage…',yourPhotos:'🖼️ Vos photos',compare:'⚖️ Comparer deux villes',plannedTrips:'voyages planifiés',travelDays:'jours de voyage',plannedBudget:'budget planifié',citiesSaved:'villes enregistrées',nextTrip:'prochain voyage',day:'Jour',morning:'🌅 Matin',afternoon:'☀️ Après-midi',evening:'🌙 Soir',perDay:'/jour',night:'/nuit',fits:'dans le budget',greet:'Bonjour voyageur ! Je suis **Yola**. Dites-moi une ville, votre budget et combien de jours.'},
@@ -886,6 +912,46 @@ hi:{tagline:'<b>Fly.io Sprite</b> पर व्यक्तिगत यात�
 nl:{tagline:'Persoonlijke reisagent op een <b>Fly.io Sprite</b>: stad, budget en dagen erin; dagplannen, budgetverdeling, Pinecone-geheugen en echte <b>Gemini</b>-chat eruit. <b>Nul sleutels op de Sprite.</b>',overview:'📋 Overzicht',stay:'✈️ Vluchten & hotels',map:'🗺️ Kaart & weer',foodTab:'🍽️ Eten & bezienswaardigheden',practical:'🧭 Praktisch',tools:'🧰 Hulpmiddelen',fav:'🤍 Aan favorieten',favOn:'❤️ Favoriet',share:'🔗 Link kopiëren',copied:'Link gekopieerd ✓',budgetBreak:'Budgetverdeling',packing:'🎒 Paklijst',weatherAware:'(weersafhankelijk)',flights:'🛫 Vluchtopties',hotels:'🏨 Verblijf voor je budget',estNote:'Voorbeelden naar je budget: schattingen, geen live prijzen.',route:'🗺️ Route per dag',weather:'🌦️ Weersvooruitzicht',weatherNote:'Seizoensschatting, geen live voorspelling.',foodTry:'🍽️ Lokaal eten',sightsGal:'📸 Galerij',visa:'🛂 Visum',getting:'🚇 Vervoer',emergency:'🆘 Nood & nuttig',generalNote:'Alleen algemene info: controleer officiële regels.',converter:'💱 Valutarekenmachine',split:'👥 Groepskosten delen',people:'Personen',total:'Totaal (USD)',perPerson:'per persoon',alert:'🔔 Prijsalarm',alertPh:'Meld onder $…',setAlert:'Alarm instellen',journal:'📓 Reisdagboek',journalPh:'Notities voor deze reis…',yourPhotos:'🖼️ Jouw foto\u2019s',compare:'⚖️ Vergelijk twee steden',plannedTrips:'geplande reizen',travelDays:'reisdagen',plannedBudget:'gepland budget',citiesSaved:'bewaarde steden',nextTrip:'volgende reis',day:'Dag',morning:'🌅 Ochtend',afternoon:'☀️ Middag',evening:'🌙 Avond',perDay:'/dag',night:'/nacht',fits:'past in budget',greet:'Hallo reiziger! Ik ben **Yola**. Vertel me een stad, je budget en hoeveel dagen.'},
 pl:{tagline:'Osobisty agent podróży na <b>Fly.io Sprite</b>: miasto, budżet i dni; plany dzień po dniu, podział budżetu, pamięć Pinecone i prawdziwy czat <b>Gemini</b>. <b>Zero kluczy na Sprite.</b>',overview:'📋 Przegląd',stay:'✈️ Loty i hotele',map:'🗺️ Mapa i pogoda',foodTab:'🍽️ Jedzenie i miejsca',practical:'🧭 Praktyczne',tools:'🧰 Narzędzia',fav:'🤍 Dodaj do ulubionych',favOn:'❤️ Ulubione',share:'🔗 Kopiuj link',copied:'Link skopiowany ✓',budgetBreak:'Podział budżetu',packing:'🎒 Lista pakowania',weatherAware:'(według pogody)',flights:'🛫 Opcje lotów',hotels:'🏨 Noclegi na twój budżet',estNote:'Przykłady według budżetu: szacunki, nie ceny na żywo.',route:'🗺️ Trasa dzień po dniu',weather:'🌦️ Prognoza pogody',weatherNote:'Szacunek sezonowy, nie prognoza na żywo.',foodTry:'🍽️ Lokalne jedzenie',sightsGal:'📸 Galeria miejsc',visa:'🛂 Wiza',getting:'🚇 Transport',emergency:'🆘 Alarmowe i przydatne',generalNote:'Tylko ogólne wskazówki: sprawdź oficjalne zasady.',converter:'💱 Przelicznik walut',split:'👥 Podział kosztów grupy',people:'Osoby',total:'Razem (USD)',perPerson:'na osobę',alert:'🔔 Alert cenowy',alertPh:'Powiadom poniżej $…',setAlert:'Ustaw alert',journal:'📓 Dziennik podróży',journalPh:'Notatki z tej podróży…',yourPhotos:'🖼️ Twoje zdjęcia',compare:'⚖️ Porównaj dwa miasta',plannedTrips:'zaplanowanych podróży',travelDays:'dni podróży',plannedBudget:'zaplanowany budżet',citiesSaved:'zapisanych miast',nextTrip:'następna podróż',day:'Dzień',morning:'🌅 Rano',afternoon:'☀️ Popołudnie',evening:'🌙 Wieczór',perDay:'/dzień',night:'/noc',fits:'mieści się w budżecie',greet:'Cześć podróżniku! Jestem **Yola**. Podaj miasto, budżet i liczbę dni.'}};
 for(const l in X)Object.assign(I18N[l],X[l]);
+const Y={
+en:{shown:'{a} of {b} shown',noTrips:'No trips match yet. Sketch one above. ✈️',loadFail:'Trips could not load. Check your connection and refresh.',loadingTrips:'Loading your trips…',sortDate:'Sort: start date',sortBudget:'Sort: budget',sortDays:'Sort: days',sortCity:'Sort: city',stPlanned:'planned',stBooked:'booked',stWishlist:'wishlist',stDone:'done',savedMsg:'Saved to your trips. 🧳',daysWord:'day(s)',intHistory:'history',intFood:'food',intNature:'nature',intMuseums:'museums',intNightlife:'nightlife',intShopping:'shopping',intFamily:'family',intPhotography:'photography'},
+tr:{shown:'{b} geziden {a} tanesi gösteriliyor',noTrips:'Henüz eşleşen gezi yok. Yukarıdan bir plan çıkar. ✈️',loadFail:'Geziler yüklenemedi. Bağlantını kontrol edip sayfayı yenile.',loadingTrips:'Gezilerin yükleniyor…',sortDate:'Sırala: başlangıç tarihi',sortBudget:'Sırala: bütçe',sortDays:'Sırala: gün',sortCity:'Sırala: şehir',stPlanned:'planlandı',stBooked:'rezervasyon yapıldı',stWishlist:'istek listesi',stDone:'tamamlandı',savedMsg:'Gezilerine kaydedildi. 🧳',daysWord:'gün',intHistory:'tarih',intFood:'yemek',intNature:'doğa',intMuseums:'müzeler',intNightlife:'gece hayatı',intShopping:'alışveriş',intFamily:'aile',intPhotography:'fotoğrafçılık'},
+es:{shown:'{a} de {b} mostrados',noTrips:'Aún no hay viajes que coincidan. Esboza uno arriba. ✈️',loadFail:'No se pudieron cargar los viajes. Revisa tu conexión y actualiza.',loadingTrips:'Cargando tus viajes…',sortDate:'Ordenar: fecha de inicio',sortBudget:'Ordenar: presupuesto',sortDays:'Ordenar: días',sortCity:'Ordenar: ciudad',stPlanned:'planeado',stBooked:'reservado',stWishlist:'lista de deseos',stDone:'hecho',savedMsg:'Guardado en tus viajes. 🧳',daysWord:'día(s)',intHistory:'historia',intFood:'comida',intNature:'naturaleza',intMuseums:'museos',intNightlife:'vida nocturna',intShopping:'compras',intFamily:'familia',intPhotography:'fotografía'},
+fr:{shown:'{a} sur {b} affichés',noTrips:'Aucun voyage correspondant. Esquissez-en un ci-dessus. ✈️',loadFail:'Impossible de charger les voyages. Vérifiez votre connexion et actualisez.',loadingTrips:'Chargement de vos voyages…',sortDate:'Trier : date de début',sortBudget:'Trier : budget',sortDays:'Trier : jours',sortCity:'Trier : ville',stPlanned:'planifié',stBooked:'réservé',stWishlist:'liste de souhaits',stDone:'terminé',savedMsg:'Enregistré dans vos voyages. 🧳',daysWord:'jour(s)',intHistory:'histoire',intFood:'cuisine',intNature:'nature',intMuseums:'musées',intNightlife:'vie nocturne',intShopping:'shopping',intFamily:'famille',intPhotography:'photographie'},
+de:{shown:'{a} von {b} angezeigt',noTrips:'Noch keine passenden Reisen. Skizziere oben eine. ✈️',loadFail:'Reisen konnten nicht geladen werden. Verbindung prüfen und neu laden.',loadingTrips:'Deine Reisen werden geladen…',sortDate:'Sortieren: Startdatum',sortBudget:'Sortieren: Budget',sortDays:'Sortieren: Tage',sortCity:'Sortieren: Stadt',stPlanned:'geplant',stBooked:'gebucht',stWishlist:'Wunschliste',stDone:'erledigt',savedMsg:'In deinen Reisen gespeichert. 🧳',daysWord:'Tag(e)',intHistory:'Geschichte',intFood:'Essen',intNature:'Natur',intMuseums:'Museen',intNightlife:'Nachtleben',intShopping:'Shopping',intFamily:'Familie',intPhotography:'Fotografie'},
+it:{shown:'{a} di {b} mostrati',noTrips:'Nessun viaggio corrispondente. Abbozzane uno sopra. ✈️',loadFail:'Impossibile caricare i viaggi. Controlla la connessione e aggiorna.',loadingTrips:'Caricamento dei tuoi viaggi…',sortDate:'Ordina: data di inizio',sortBudget:'Ordina: budget',sortDays:'Ordina: giorni',sortCity:'Ordina: città',stPlanned:'pianificato',stBooked:'prenotato',stWishlist:'lista dei desideri',stDone:'fatto',savedMsg:'Salvato nei tuoi viaggi. 🧳',daysWord:'giorno/i',intHistory:'storia',intFood:'cibo',intNature:'natura',intMuseums:'musei',intNightlife:'vita notturna',intShopping:'shopping',intFamily:'famiglia',intPhotography:'fotografia'},
+pt:{shown:'{a} de {b} mostrados',noTrips:'Ainda não há viagens correspondentes. Esboça uma acima. ✈️',loadFail:'Não foi possível carregar as viagens. Verifica a ligação e atualiza.',loadingTrips:'A carregar as tuas viagens…',sortDate:'Ordenar: data de início',sortBudget:'Ordenar: orçamento',sortDays:'Ordenar: dias',sortCity:'Ordenar: cidade',stPlanned:'planeado',stBooked:'reservado',stWishlist:'lista de desejos',stDone:'feito',savedMsg:'Guardado nas tuas viagens. 🧳',daysWord:'dia(s)',intHistory:'história',intFood:'comida',intNature:'natureza',intMuseums:'museus',intNightlife:'vida noturna',intShopping:'compras',intFamily:'família',intPhotography:'fotografia'},
+ru:{shown:'показано {a} из {b}',noTrips:'Подходящих поездок пока нет. Составь план выше. ✈️',loadFail:'Не удалось загрузить поездки. Проверь соединение и обнови страницу.',loadingTrips:'Загружаем твои поездки…',sortDate:'Сортировка: дата начала',sortBudget:'Сортировка: бюджет',sortDays:'Сортировка: дни',sortCity:'Сортировка: город',stPlanned:'запланировано',stBooked:'забронировано',stWishlist:'список желаний',stDone:'готово',savedMsg:'Сохранено в твоих поездках. 🧳',daysWord:'дн.',intHistory:'история',intFood:'еда',intNature:'природа',intMuseums:'музеи',intNightlife:'ночная жизнь',intShopping:'шопинг',intFamily:'семья',intPhotography:'фотография'},
+ar:{shown:'يُعرض {a} من {b}',noTrips:'لا رحلات مطابقة بعد. ضع خطة أعلاه. ✈️',loadFail:'تعذر تحميل الرحلات. تحقق من الاتصال وحدّث الصفحة.',loadingTrips:'جارٍ تحميل رحلاتك…',sortDate:'الترتيب: تاريخ البدء',sortBudget:'الترتيب: الميزانية',sortDays:'الترتيب: الأيام',sortCity:'الترتيب: المدينة',stPlanned:'مخططة',stBooked:'محجوزة',stWishlist:'قائمة الأمنيات',stDone:'تمت',savedMsg:'حُفظت في رحلاتك. 🧳',daysWord:'يوم',intHistory:'التاريخ',intFood:'الطعام',intNature:'الطبيعة',intMuseums:'المتاحف',intNightlife:'الحياة الليلية',intShopping:'التسوق',intFamily:'العائلة',intPhotography:'التصوير'},
+zh:{shown:'显示 {b} 中的 {a}',noTrips:'还没有匹配的旅行。在上方生成一个吧。✈️',loadFail:'旅行加载失败。请检查网络并刷新。',loadingTrips:'正在加载你的旅行…',sortDate:'排序：开始日期',sortBudget:'排序：预算',sortDays:'排序：天数',sortCity:'排序：城市',stPlanned:'已计划',stBooked:'已预订',stWishlist:'心愿单',stDone:'已完成',savedMsg:'已保存到你的旅行。🧳',daysWord:'天',intHistory:'历史',intFood:'美食',intNature:'自然',intMuseums:'博物馆',intNightlife:'夜生活',intShopping:'购物',intFamily:'家庭',intPhotography:'摄影'},
+ja:{shown:'{b}件中{a}件を表示',noTrips:'一致する旅行はまだありません。上で計画を作りましょう。✈️',loadFail:'旅行を読み込めませんでした。接続を確認して再読み込みしてください。',loadingTrips:'旅行を読み込んでいます…',sortDate:'並び替え：開始日',sortBudget:'並び替え：予算',sortDays:'並び替え：日数',sortCity:'並び替え：都市',stPlanned:'計画済み',stBooked:'予約済み',stWishlist:'ウィッシュリスト',stDone:'完了',savedMsg:'旅行に保存しました。🧳',daysWord:'日',intHistory:'歴史',intFood:'食事',intNature:'自然',intMuseums:'博物館',intNightlife:'ナイトライフ',intShopping:'ショッピング',intFamily:'家族',intPhotography:'写真'},
+ko:{shown:'{b}개 중 {a}개 표시',noTrips:'아직 맞는 여행이 없습니다. 위에서 계획을 세워보세요. ✈️',loadFail:'여행을 불러오지 못했습니다. 연결을 확인하고 새로고침하세요.',loadingTrips:'여행을 불러오는 중…',sortDate:'정렬: 시작일',sortBudget:'정렬: 예산',sortDays:'정렬: 일수',sortCity:'정렬: 도시',stPlanned:'계획됨',stBooked:'예약됨',stWishlist:'위시리스트',stDone:'완료',savedMsg:'내 여행에 저장되었습니다. 🧳',daysWord:'일',intHistory:'역사',intFood:'음식',intNature:'자연',intMuseums:'박물관',intNightlife:'밤문화',intShopping:'쇼핑',intFamily:'가족',intPhotography:'사진'},
+hi:{shown:'{b} में से {a} दिखाए गए',noTrips:'अभी कोई मेल खाती यात्रा नहीं। ऊपर योजना बनाओ। ✈️',loadFail:'यात्राएँ लोड नहीं हो सकीं। कनेक्शन जाँचकर रीफ़्रेश करो।',loadingTrips:'तुम्हारी यात्राएँ लोड हो रही हैं…',sortDate:'क्रम: शुरुआत की तारीख',sortBudget:'क्रम: बजट',sortDays:'क्रम: दिन',sortCity:'क्रम: शहर',stPlanned:'नियोजित',stBooked:'बुक किया गया',stWishlist:'इच्छा सूची',stDone:'हो गया',savedMsg:'तुम्हारी यात्राओं में सहेजा गया। 🧳',daysWord:'दिन',intHistory:'इतिहास',intFood:'खाना',intNature:'प्रकृति',intMuseums:'संग्रहालय',intNightlife:'रात की ज़िंदगी',intShopping:'खरीदारी',intFamily:'परिवार',intPhotography:'फ़ोटोग्राफ़ी'},
+nl:{shown:'{a} van {b} getoond',noTrips:'Nog geen passende reizen. Schets er hierboven een. ✈️',loadFail:'Reizen konden niet worden geladen. Controleer je verbinding en ververs.',loadingTrips:'Je reizen worden geladen…',sortDate:'Sorteren: startdatum',sortBudget:'Sorteren: budget',sortDays:'Sorteren: dagen',sortCity:'Sorteren: stad',stPlanned:'gepland',stBooked:'geboekt',stWishlist:'verlanglijst',stDone:'klaar',savedMsg:'Opgeslagen in je reizen. 🧳',daysWord:'dag(en)',intHistory:'geschiedenis',intFood:'eten',intNature:'natuur',intMuseums:'musea',intNightlife:'nachtleven',intShopping:'winkelen',intFamily:'familie',intPhotography:'fotografie'},
+pl:{shown:'pokazano {a} z {b}',noTrips:'Brak pasujących podróży. Naszkicuj jedną powyżej. ✈️',loadFail:'Nie udało się wczytać podróży. Sprawdź połączenie i odśwież.',loadingTrips:'Wczytywanie twoich podróży…',sortDate:'Sortuj: data rozpoczęcia',sortBudget:'Sortuj: budżet',sortDays:'Sortuj: dni',sortCity:'Sortuj: miasto',stPlanned:'zaplanowana',stBooked:'zarezerwowana',stWishlist:'lista życzeń',stDone:'zakończona',savedMsg:'Zapisano w twoich podróżach. 🧳',daysWord:'dzień/dni',intHistory:'historia',intFood:'jedzenie',intNature:'przyroda',intMuseums:'muzea',intNightlife:'życie nocne',intShopping:'zakupy',intFamily:'rodzina',intPhotography:'fotografia'}};
+for(const l in Y)Object.assign(I18N[l],Y[l]);
+
+const Z={
+en:{sketching:'Sketching…',planFail:'Could not sketch that plan.',endMoved:'⚠️ End date moved to the start date.',endBefore:'⚠️ End date cannot be before the start date.',tomorrow:'⏳ <b>Tomorrow!</b>',todayDay:'🎉 <b>Today is the day!</b>',daysLeft:'⏳ <b>{n} days</b> to go!',tripDone:'🧳 Trip in progress / done',alertUnder:'🎉 This plan is already under your alert price!',alertSet:'Alert set for {city} under {amt}.',connLive:'Real model answers, grounded in your saved trips and Pinecone memory.',chatLive:'🟢 Live model chat — ask for a plan, budget tweaks or local tips.',chatLocal:'No LLM connector attached yet, so answers are composed from your saved trips and Pinecone memory (local retrieval mode).',chatErr:'The trip desk hiccuped reaching the Sprite. Try again in a moment.',noAnswer:'No answer came back.',ready:'🧶 Ready',planFirst:'plan your first trip',cmpSame:'Same rough daily budget.',cmpEasier:'{city} is easier on the wallet by ≈ {amt}/day.',rateNote:'Approximate rates for planning — check live rates before exchanging.',alertNote:'Saved on this device; Yola checks it against plans you sketch here (no live fare tracking).',journalNote:'Saved automatically on this device.',photosNote:'Photos stay in your browser session — nothing is uploaded.',perPersonDay:'/person/day',dailySpend:'daily spend estimate',afterStay:'after stay & flights',departs:'departs',stop1:'1 stop',direct:'direct',aboveTransport:'above transport share',aboveLodging:'above lodging share',totalFor:'total for',travellersWord:'traveller(s)',nightsWord:'night(s)',roomsWord:'rooms',guestScore:'typical guest score',favLocal:'A {city} favourite — ask locals where they eat it.',dark:'🌙 Dark',light:'☀️ Light'},
+tr:{sketching:'Plan çıkarılıyor…',planFail:'Plan çıkarılamadı.',endMoved:'⚠️ Bitiş tarihi başlangıç tarihine alındı.',endBefore:'⚠️ Bitiş tarihi başlangıçtan önce olamaz.',tomorrow:'⏳ <b>Yarın!</b>',todayDay:'🎉 <b>Bugün o gün!</b>',daysLeft:'⏳ <b>{n} gün</b> kaldı!',tripDone:'🧳 Gezi sürüyor / tamamlandı',alertUnder:'🎉 Bu plan zaten alarm fiyatının altında!',alertSet:'{city} için {amt} altı alarm kuruldu.',connLive:'Gerçek model cevapları, kayıtlı gezilerin ve Pinecone hafızana dayanıyor.',chatLive:'🟢 Canlı model sohbeti — plan, bütçe ayarı veya yerel ipucu sor.',chatLocal:'Henüz LLM bağlayıcısı yok, cevaplar kayıtlı gezilerin ve Pinecone hafızandan oluşuyor (yerel mod).',chatErr:'Sprite\u2019a ulaşırken bir aksaklık oldu. Birazdan tekrar dene.',noAnswer:'Cevap gelmedi.',ready:'🧶 Hazır',planFirst:'ilk gezini planla',cmpSame:'Günlük bütçe yaklaşık aynı.',cmpEasier:'{city} günde ≈ {amt} daha hesaplı.',rateNote:'Planlama için yaklaşık kurlar — bozdurmadan önce canlı kuru kontrol et.',alertNote:'Bu cihazda saklanır; Yola burada çıkardığın planlarla karşılaştırır (canlı fiyat takibi yok).',journalNote:'Bu cihazda otomatik saklanır.',photosNote:'Fotoğraflar tarayıcı oturumunda kalır — hiçbir şey yüklenmez.',perPersonDay:'/kişi/gün',dailySpend:'günlük harcama tahmini',afterStay:'konaklama ve uçuş sonrası',departs:'kalkış',stop1:'1 aktarma',direct:'direkt',aboveTransport:'ulaşım payının üstünde',aboveLodging:'konaklama payının üstünde',totalFor:'toplam',travellersWord:'yolcu',nightsWord:'gece',roomsWord:'oda',guestScore:'tipik misafir puanı',favLocal:'{city} favorisi — yerlilere nerede yediklerini sor.',dark:'🌙 Karanlık',light:'☀️ Aydınlık'}};
+for(const l in Z)Object.assign(I18N[l],Z[l]);
+const Z2={
+es:{sketching:'Esbozando…',planFail:'No se pudo esbozar ese plan.',endMoved:'⚠️ Fecha de fin movida al inicio.',endBefore:'⚠️ La fecha de fin no puede ser anterior al inicio.',tomorrow:'⏳ <b>¡Mañana!</b>',todayDay:'🎉 <b>¡Hoy es el día!</b>',daysLeft:'⏳ <b>¡Faltan {n} días!</b>',tripDone:'🧳 Viaje en curso / terminado',alertUnder:'🎉 ¡Este plan ya está bajo tu precio de alerta!',alertSet:'Alerta para {city} bajo {amt}.',connLive:'Respuestas de modelo real, basadas en tus viajes y memoria Pinecone.',chatLive:'🟢 Chat con modelo en vivo — pide un plan o consejos.',chatLocal:'Sin conector LLM; respuestas desde tus viajes y Pinecone (modo local).',chatErr:'Hubo un problema al llegar al Sprite. Inténtalo de nuevo.',noAnswer:'No llegó respuesta.',ready:'🧶 Listo',planFirst:'planifica tu primer viaje',cmpSame:'Presupuesto diario parecido.',cmpEasier:'{city} es más económico por ≈ {amt}/día.',dark:'🌙 Oscuro',light:'☀️ Claro',perPersonDay:'/persona/día',departs:'sale',stop1:'1 escala',direct:'directo'},
+fr:{sketching:'Esquisse…',planFail:'Impossible d\u2019esquisser ce plan.',endMoved:'⚠️ Date de fin ramenée au début.',endBefore:'⚠️ La fin ne peut pas précéder le début.',tomorrow:'⏳ <b>Demain !</b>',todayDay:'🎉 <b>C\u2019est aujourd\u2019hui !</b>',daysLeft:'⏳ <b>Plus que {n} jours !</b>',tripDone:'🧳 Voyage en cours / terminé',alertUnder:'🎉 Ce plan est déjà sous votre prix d\u2019alerte !',alertSet:'Alerte pour {city} sous {amt}.',connLive:'Réponses du modèle réel, basées sur vos voyages et Pinecone.',chatLive:'🟢 Chat modèle en direct — demandez un plan ou des conseils.',chatLocal:'Aucun connecteur LLM ; réponses depuis vos voyages et Pinecone (mode local).',chatErr:'Problème pour joindre le Sprite. Réessayez.',noAnswer:'Aucune réponse.',ready:'🧶 Prêt',planFirst:'planifiez votre premier voyage',cmpSame:'Budget quotidien similaire.',cmpEasier:'{city} est plus doux pour le portefeuille de ≈ {amt}/jour.',dark:'🌙 Sombre',light:'☀️ Clair',perPersonDay:'/personne/jour',departs:'départ',stop1:'1 escale',direct:'direct'},
+de:{sketching:'Skizziere…',planFail:'Plan konnte nicht skizziert werden.',endMoved:'⚠️ Enddatum auf Startdatum gesetzt.',endBefore:'⚠️ Ende kann nicht vor dem Start liegen.',tomorrow:'⏳ <b>Morgen!</b>',todayDay:'🎉 <b>Heute ist der Tag!</b>',daysLeft:'⏳ <b>Noch {n} Tage!</b>',tripDone:'🧳 Reise läuft / erledigt',alertUnder:'🎉 Dieser Plan liegt schon unter deinem Alarmpreis!',alertSet:'Alarm für {city} unter {amt} gesetzt.',connLive:'Echte Modellantworten, gestützt auf deine Reisen und Pinecone.',chatLive:'🟢 Live-Modell-Chat — frag nach Plan oder Tipps.',chatLocal:'Kein LLM-Connector; Antworten aus deinen Reisen und Pinecone (lokaler Modus).',chatErr:'Sprite nicht erreichbar. Versuch es gleich noch einmal.',noAnswer:'Keine Antwort erhalten.',ready:'🧶 Bereit',planFirst:'plane deine erste Reise',cmpSame:'Ähnliches Tagesbudget.',cmpEasier:'{city} ist um ≈ {amt}/Tag günstiger.',dark:'🌙 Dunkel',light:'☀️ Hell',perPersonDay:'/Person/Tag',departs:'Abflug',stop1:'1 Stopp',direct:'direkt'},
+it:{sketching:'Abbozzo…',planFail:'Impossibile abbozzare il piano.',endMoved:'⚠️ Data di fine spostata all\u2019inizio.',endBefore:'⚠️ La fine non può precedere l\u2019inizio.',tomorrow:'⏳ <b>Domani!</b>',todayDay:'🎉 <b>Oggi è il giorno!</b>',daysLeft:'⏳ <b>Mancano {n} giorni!</b>',tripDone:'🧳 Viaggio in corso / finito',alertUnder:'🎉 Questo piano è già sotto il prezzo di avviso!',alertSet:'Avviso per {city} sotto {amt}.',connLive:'Risposte del modello reale, basate sui tuoi viaggi e Pinecone.',chatLive:'🟢 Chat con modello live — chiedi un piano o consigli.',chatLocal:'Nessun connettore LLM; risposte dai tuoi viaggi e Pinecone (modo locale).',chatErr:'Problema a raggiungere lo Sprite. Riprova.',noAnswer:'Nessuna risposta.',ready:'🧶 Pronto',planFirst:'pianifica il primo viaggio',cmpSame:'Budget giornaliero simile.',cmpEasier:'{city} è più leggero di ≈ {amt}/giorno.',dark:'🌙 Scuro',light:'☀️ Chiaro',perPersonDay:'/persona/giorno',departs:'partenza',stop1:'1 scalo',direct:'diretto'},
+pt:{sketching:'A esboçar…',planFail:'Não foi possível esboçar o plano.',endMoved:'⚠️ Data de fim movida para o início.',endBefore:'⚠️ O fim não pode ser antes do início.',tomorrow:'⏳ <b>Amanhã!</b>',todayDay:'🎉 <b>Hoje é o dia!</b>',daysLeft:'⏳ <b>Faltam {n} dias!</b>',tripDone:'🧳 Viagem a decorrer / terminada',alertUnder:'🎉 Este plano já está abaixo do preço de alerta!',alertSet:'Alerta para {city} abaixo de {amt}.',connLive:'Respostas do modelo real, com base nas tuas viagens e Pinecone.',chatLive:'🟢 Chat com modelo ao vivo — pede um plano ou dicas.',chatLocal:'Sem conector LLM; respostas das tuas viagens e Pinecone (modo local).',chatErr:'Problema a chegar ao Sprite. Tenta outra vez.',noAnswer:'Sem resposta.',ready:'🧶 Pronto',planFirst:'planeia a primeira viagem',cmpSame:'Orçamento diário semelhante.',cmpEasier:'{city} é mais leve por ≈ {amt}/dia.',dark:'🌙 Escuro',light:'☀️ Claro',perPersonDay:'/pessoa/dia',departs:'partida',stop1:'1 escala',direct:'direto'},
+ru:{sketching:'Составляем план…',planFail:'Не удалось составить план.',endMoved:'⚠️ Дата окончания перенесена на начало.',endBefore:'⚠️ Конец не может быть раньше начала.',tomorrow:'⏳ <b>Завтра!</b>',todayDay:'🎉 <b>Сегодня тот самый день!</b>',daysLeft:'⏳ <b>Осталось {n} дн.!</b>',tripDone:'🧳 Поездка идёт / завершена',alertUnder:'🎉 Этот план уже ниже цены оповещения!',alertSet:'Оповещение для {city} ниже {amt}.',connLive:'Ответы настоящей модели на основе твоих поездок и Pinecone.',chatLive:'🟢 Живой чат с моделью — попроси план или советы.',chatLocal:'Нет LLM-коннектора; ответы из твоих поездок и Pinecone (локальный режим).',chatErr:'Не удалось связаться со Sprite. Попробуй ещё раз.',noAnswer:'Ответ не пришёл.',ready:'🧶 Готово',planFirst:'спланируй первую поездку',cmpSame:'Похожий дневной бюджет.',cmpEasier:'{city} легче для кошелька на ≈ {amt}/день.',dark:'🌙 Тёмная',light:'☀️ Светлая',perPersonDay:'/чел./день',departs:'вылет',stop1:'1 пересадка',direct:'прямой'},
+ar:{sketching:'جارٍ وضع الخطة…',planFail:'تعذر وضع الخطة.',endMoved:'⚠️ نُقل تاريخ الانتهاء إلى البداية.',endBefore:'⚠️ لا يمكن أن يسبق الانتهاء البداية.',tomorrow:'⏳ <b>غدًا!</b>',todayDay:'🎉 <b>اليوم هو اليوم!</b>',daysLeft:'⏳ <b>تبقّى {n} يوم!</b>',tripDone:'🧳 الرحلة جارية / انتهت',alertUnder:'🎉 هذه الخطة تحت سعر التنبيه بالفعل!',alertSet:'ضُبط تنبيه {city} تحت {amt}.',connLive:'إجابات نموذج حقيقي بناءً على رحلاتك وذاكرة Pinecone.',chatLive:'🟢 محادثة نموذج مباشرة — اطلب خطة أو نصائح.',chatLocal:'لا موصّل LLM؛ الإجابات من رحلاتك وPinecone (وضع محلي).',chatErr:'تعذر الوصول إلى Sprite. حاول مجددًا.',noAnswer:'لم يصل رد.',ready:'🧶 جاهز',planFirst:'خطط لرحلتك الأولى',cmpSame:'ميزانية يومية متقاربة.',cmpEasier:'{city} أخف على المحفظة بنحو {amt}/يوم.',dark:'🌙 داكن',light:'☀️ فاتح',perPersonDay:'/شخص/يوم',departs:'المغادرة',stop1:'توقف واحد',direct:'مباشر'},
+zh:{sketching:'正在生成计划…',planFail:'无法生成该计划。',endMoved:'⚠️ 结束日期已移到开始日期。',endBefore:'⚠️ 结束日期不能早于开始日期。',tomorrow:'⏳ <b>明天出发！</b>',todayDay:'🎉 <b>就是今天！</b>',daysLeft:'⏳ <b>还有 {n} 天！</b>',tripDone:'🧳 旅行进行中 / 已完成',alertUnder:'🎉 该计划已低于提醒价格！',alertSet:'已为 {city} 设置低于 {amt} 的提醒。',connLive:'真实模型回答，基于你的旅行和 Pinecone 记忆。',chatLive:'🟢 实时模型聊天 — 可问计划或贴士。',chatLocal:'尚未连接 LLM；回答来自你的旅行和 Pinecone（本地模式）。',chatErr:'连接 Sprite 出问题，请稍后再试。',noAnswer:'没有收到回答。',ready:'🧶 就绪',planFirst:'规划你的第一次旅行',cmpSame:'每日预算相近。',cmpEasier:'{city} 每天便宜约 {amt}。',dark:'🌙 深色',light:'☀️ 浅色',perPersonDay:'/人/天',departs:'出发',stop1:'1 次经停',direct:'直飞'},
+ja:{sketching:'計画を作成中…',planFail:'計画を作成できませんでした。',endMoved:'⚠️ 終了日を開始日に移しました。',endBefore:'⚠️ 終了日は開始日より前にできません。',tomorrow:'⏳ <b>明日です！</b>',todayDay:'🎉 <b>今日が出発日！</b>',daysLeft:'⏳ <b>あと {n} 日！</b>',tripDone:'🧳 旅行中 / 完了',alertUnder:'🎉 この計画はすでにアラート価格以下です！',alertSet:'{city} の {amt} 未満アラートを設定しました。',connLive:'実際のモデルの回答。旅行とPineconeメモリに基づきます。',chatLive:'🟢 ライブモデルチャット — 計画やコツを聞いてください。',chatLocal:'LLM未接続のため、旅行とPineconeから回答します（ローカル）。',chatErr:'Spriteに接続できませんでした。再試行してください。',noAnswer:'回答がありませんでした。',ready:'🧶 準備完了',planFirst:'最初の旅行を計画しよう',cmpSame:'1日予算はほぼ同じです。',cmpEasier:'{city} の方が1日あたり約 {amt} 安いです。',dark:'🌙 ダーク',light:'☀️ ライト',perPersonDay:'/人/日',departs:'出発',stop1:'乗継1回',direct:'直行'},
+ko:{sketching:'계획 세우는 중…',planFail:'계획을 세우지 못했습니다.',endMoved:'⚠️ 종료일을 시작일로 옮겼습니다.',endBefore:'⚠️ 종료일은 시작일보다 빠를 수 없습니다.',tomorrow:'⏳ <b>내일입니다!</b>',todayDay:'🎉 <b>오늘이 그날!</b>',daysLeft:'⏳ <b>{n}일 남았습니다!</b>',tripDone:'🧳 여행 중 / 완료',alertUnder:'🎉 이 계획은 이미 알림 가격 아래입니다!',alertSet:'{city} {amt} 미만 알림 설정됨.',connLive:'실제 모델 답변, 내 여행과 Pinecone 메모리에 기반합니다.',chatLive:'🟢 라이브 모델 채팅 — 계획이나 팁을 물어보세요.',chatLocal:'LLM 커넥터가 없어 여행과 Pinecone으로 답합니다(로컬 모드).',chatErr:'Sprite 연결에 문제가 생겼습니다. 다시 시도하세요.',noAnswer:'답변이 오지 않았습니다.',ready:'🧶 준비됨',planFirst:'첫 여행을 계획하세요',cmpSame:'하루 예산이 비슷합니다.',cmpEasier:'{city}가 하루 약 {amt} 저렴합니다.',dark:'🌙 다크',light:'☀️ 라이트',perPersonDay:'/인/일',departs:'출발',stop1:'1회 경유',direct:'직항'},
+hi:{sketching:'योजना बन रही है…',planFail:'योजना नहीं बन सकी।',endMoved:'⚠️ समाप्ति तारीख शुरुआत पर ले जाई गई।',endBefore:'⚠️ समाप्ति शुरुआत से पहले नहीं हो सकती।',tomorrow:'⏳ <b>कल!</b>',todayDay:'🎉 <b>आज ही वह दिन है!</b>',daysLeft:'⏳ <b>{n} दिन बाकी!</b>',tripDone:'🧳 यात्रा चल रही / पूरी',alertUnder:'🎉 यह योजना अलर्ट कीमत से नीचे है!',alertSet:'{city} के लिए {amt} से नीचे अलर्ट लगा।',connLive:'असली मॉडल के जवाब, तुम्हारी यात्राओं और Pinecone पर आधारित।',chatLive:'🟢 लाइव मॉडल चैट — योजना या टिप्स पूछो।',chatLocal:'LLM कनेक्टर नहीं; जवाब यात्राओं और Pinecone से (लोकल मोड)।',chatErr:'Sprite तक पहुँचने में दिक्कत। फिर कोशिश करो।',noAnswer:'जवाब नहीं आया।',ready:'🧶 तैयार',planFirst:'पहली यात्रा की योजना बनाओ',cmpSame:'रोज़ का बजट लगभग समान।',cmpEasier:'{city} रोज़ ≈ {amt} सस्ता है।',dark:'🌙 डार्क',light:'☀️ लाइट',perPersonDay:'/व्यक्ति/दिन',departs:'रवाना',stop1:'1 स्टॉप',direct:'सीधी'},
+nl:{sketching:'Schetsen…',planFail:'Kon dat plan niet schetsen.',endMoved:'⚠️ Einddatum naar startdatum verplaatst.',endBefore:'⚠️ Einde kan niet vóór de start liggen.',tomorrow:'⏳ <b>Morgen!</b>',todayDay:'🎉 <b>Vandaag is de dag!</b>',daysLeft:'⏳ <b>Nog {n} dagen!</b>',tripDone:'🧳 Reis bezig / klaar',alertUnder:'🎉 Dit plan zit al onder je alertprijs!',alertSet:'Alert voor {city} onder {amt} ingesteld.',connLive:'Antwoorden van het echte model, gebaseerd op je reizen en Pinecone.',chatLive:'🟢 Live modelchat — vraag een plan of tips.',chatLocal:'Geen LLM-connector; antwoorden uit je reizen en Pinecone (lokaal).',chatErr:'Sprite niet bereikbaar. Probeer opnieuw.',noAnswer:'Geen antwoord ontvangen.',ready:'🧶 Klaar',planFirst:'plan je eerste reis',cmpSame:'Vergelijkbaar dagbudget.',cmpEasier:'{city} is ≈ {amt}/dag vriendelijker voor je portemonnee.',dark:'🌙 Donker',light:'☀️ Licht',perPersonDay:'/persoon/dag',departs:'vertrek',stop1:'1 stop',direct:'direct'},
+pl:{sketching:'Szkicowanie…',planFail:'Nie udało się naszkicować planu.',endMoved:'⚠️ Data zakończenia przeniesiona na początek.',endBefore:'⚠️ Koniec nie może być przed początkiem.',tomorrow:'⏳ <b>Jutro!</b>',todayDay:'🎉 <b>To dziś!</b>',daysLeft:'⏳ <b>Zostało {n} dni!</b>',tripDone:'🧳 Podróż trwa / zakończona',alertUnder:'🎉 Ten plan jest już poniżej ceny alertu!',alertSet:'Alert dla {city} poniżej {amt}.',connLive:'Odpowiedzi prawdziwego modelu, oparte na podróżach i Pinecone.',chatLive:'🟢 Czat z modelem na żywo — poproś o plan lub wskazówki.',chatLocal:'Brak konektora LLM; odpowiedzi z podróży i Pinecone (tryb lokalny).',chatErr:'Problem z połączeniem ze Sprite. Spróbuj ponownie.',noAnswer:'Brak odpowiedzi.',ready:'🧶 Gotowe',planFirst:'zaplanuj pierwszą podróż',cmpSame:'Podobny budżet dzienny.',cmpEasier:'{city} jest tańsze o ≈ {amt}/dzień.',dark:'🌙 Ciemny',light:'☀️ Jasny',perPersonDay:'/os./dzień',departs:'wylot',stop1:'1 przesiadka',direct:'bezpośredni'}};
+for(const l in Z2)Object.assign(I18N[l],Z2[l]);
+
+const CAP={en:'🧳 passport ready · 🎟️ ticket in hand · ☀️ wheels up',tr:'🧳 pasaport hazır · 🎟️ bilet elde · ☀️ kalkış vakti',es:'🧳 pasaporte listo · 🎟️ billete en mano · ☀️ a despegar',fr:'🧳 passeport prêt · 🎟️ billet en main · ☀️ décollage',de:'🧳 Pass bereit · 🎟️ Ticket in der Hand · ☀️ Abflug',it:'🧳 passaporto pronto · 🎟️ biglietto in mano · ☀️ si decolla',pt:'🧳 passaporte pronto · 🎟️ bilhete na mão · ☀️ descolagem',ru:'🧳 паспорт готов · 🎟️ билет в руке · ☀️ взлетаем',ar:'🧳 الجواز جاهز · 🎟️ التذكرة في اليد · ☀️ وقت الإقلاع',zh:'🧳 护照备好 · 🎟️ 票在手 · ☀️ 起飞',ja:'🧳 パスポート準備OK · 🎟️ チケット手に · ☀️ 離陸',ko:'🧳 여권 준비 · 🎟️ 티켓 손에 · ☀️ 이륙',hi:'🧳 पासपोर्ट तैयार · 🎟️ टिकट हाथ में · ☀️ उड़ान का समय',nl:'🧳 paspoort klaar · 🎟️ ticket in de hand · ☀️ opstijgen',pl:'🧳 paszport gotowy · 🎟️ bilet w ręku · ☀️ startujemy'};
+for(const l in CAP)if(I18N[l])I18N[l].caption=CAP[l];
 const T=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;
 let LANG='en';
 function applyLang(lang){
@@ -899,14 +965,17 @@ function applyLang(lang){
   document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
     if(d[el.dataset.i18nPh])el.placeholder=d[el.dataset.i18nPh];});
   try{localStorage.setItem('yola-lang',LANG)}catch{}
-  renderCities();renderStats();renderTrips();
+  renderCities();renderStats();renderTrips();renderInterests();
+  try{renderChips();}catch{}
+  try{setTheme(document.body.classList.contains('dark'));}catch{}
   const cmp=document.querySelector('details summary');
   if(cmp)cmp.textContent=T('compare');
 }
 $('#langSel').addEventListener('change',e=>applyLang(e.target.value));
-try{const saved=localStorage.getItem('yola-lang');
+try{const qlang=new URLSearchParams(location.search).get('lang');
+  const saved=qlang||localStorage.getItem('yola-lang');
   if(saved&&I18N[saved]){$('#langSel').value=saved;applyLang(saved);}}catch{}
-renderCities();
+renderCities();renderChips();
 
 /* compare two cities */
 (()=>{const opts=CITY_POOL.map(c=>`<option>${esc(c[0])}</option>`).join('');
@@ -915,10 +984,10 @@ renderCities();
   const show=()=>{const a=CITY_POOL[$('#cmpA').selectedIndex],
       b=CITY_POOL[$('#cmpB').selectedIndex];
     $('#cmpOut').innerHTML=
-     `<b>${esc(a[0])}</b> (${esc(a[1])}) ≈ ${fmt$(a[5])}/day · ${esc(a[4])}<br>`+
-     `<b>${esc(b[0])}</b> (${esc(b[1])}) ≈ ${fmt$(b[5])}/day · ${esc(b[4])}<br>`+
-     (a[5]===b[5]?'Same rough daily budget.'
-      :`<b>${esc(a[5]<b[5]?a[0]:b[0])}</b> is easier on the wallet by ≈ ${fmt$(Math.abs(a[5]-b[5]))}/day.`);};
+     `<b>${esc(a[0])}</b> (${esc(a[1])}) ≈ ${fmt$(a[5])}${esc(T('perDay'))} · ${esc(a[4])}<br>`+
+     `<b>${esc(b[0])}</b> (${esc(b[1])}) ≈ ${fmt$(b[5])}${esc(T('perDay'))} · ${esc(b[4])}<br>`+
+     (a[5]===b[5]?esc(T('cmpSame'))
+      :esc(T('cmpEasier').replace('{city}',a[5]<b[5]?a[0]:b[0]).replace('{amt}',fmt$(Math.abs(a[5]-b[5])))));};
   $('#cmpA').addEventListener('change',show);
   $('#cmpB').addEventListener('change',show);show();})();
 /* voice input when the browser supports it */
@@ -956,6 +1025,9 @@ if(!reduced&&'IntersectionObserver' in window){
     {threshold:.12});
   document.querySelectorAll('.card,.stat,.hero h1,.tagline').forEach(el=>{
     el.classList.add('reveal');io.observe(el);});
+  setTimeout(()=>document.querySelectorAll('.reveal:not(.in)').forEach(el=>{
+    const r=el.getBoundingClientRect();
+    if(r.top<innerHeight&&r.bottom>0)el.classList.add('in');}),900);
   const sky=$('#sky');let ticking=false;
   addEventListener('scroll',()=>{if(ticking)return;ticking=true;
     requestAnimationFrame(()=>{const r=sky.getBoundingClientRect();
@@ -963,7 +1035,8 @@ if(!reduced&&'IntersectionObserver' in window){
         sky.style.setProperty('--par',Math.round(-r.top*0.08)+'px');
       ticking=false;});},{passive:true});
 }
-load().catch(()=>{$('#trips').innerHTML='<p class="meta">Trips failed to load.</p>';});
+load().catch(()=>{TRIPS=[];$('#tripCount').textContent='';
+  $('#trips').innerHTML='<p class="meta">'+esc(T('loadFail'))+'</p>';});
 </script></body></html>"""
 
 
@@ -988,6 +1061,12 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/assets/plane.webp":
             from plane_image import PLANE_WEBP
             self._send(200, PLANE_WEBP, "image/webp")
+        elif path == "/assets/sky.webp":
+            from plane_image import SKY_WEBP
+            self._send(200, SKY_WEBP, "image/webp")
+        elif path == "/assets/plane-cutout.webp":
+            from plane_image import PLANE_CUTOUT_WEBP
+            self._send(200, PLANE_CUTOUT_WEBP, "image/webp")
         elif path.startswith("/assets/cities-") and path.endswith(".webp"):
             from city_images import CITY_GRIDS
             grid = CITY_GRIDS.get(path[len("/assets/cities-"):-len(".webp")])
