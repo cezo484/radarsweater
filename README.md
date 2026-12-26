@@ -9,6 +9,14 @@ second connector. No API key ever enters the Sprite.
 
 An elegant, simple travel site with a light ugly-sweater touch: a knitted
 stripe, twinkling lights, and Grand Prize quality engineering underneath.
+The hero shows a generated airplane photo above sunset clouds (embedded in
+`app/plane_image.py`, no external hotlink) with a dashed route line, a plane
+flying across, drifting clouds, parallax, and stars that appear in dark
+mode. Every visit features six random cities drawn from a 24-city pool
+across all continents, each card with its own generated photo (embedded
+3×2 grids in `app/city_images.py`) — tap one and the plan sketches itself.
+Motion
+respects `prefers-reduced-motion`.
 
 ## Why it wins
 

@@ -92,3 +92,10 @@ if __name__ == "__main__":
     test_chat_local_retrieval_travel()
     test_chat_uses_llm_when_connector_answers()
     print("7/7 tests PASS")
+
+
+def test_end_date_derives_days_and_clamps():
+    t = Trip(city="Lisbon", days=3, start_date="2027-03-10", end_date="2027-03-14")
+    assert t.days == 5
+    bad = Trip(city="Lisbon", start_date="2027-03-14", end_date="2027-03-10")
+    assert bad.days == 1 and bad.end_date == "2027-03-14"

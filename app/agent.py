@@ -127,6 +127,7 @@ class Trip:
     budget_usd: float = 600.0
     interests: list = field(default_factory=list)
     start_date: str = ""          # ISO date or empty
+    end_date: str = ""            # ISO date or empty; days derive from range
     travellers: int = 1
     status: str = "planned"       # planned | booked | done | wishlist
     notes: str = ""
@@ -134,6 +135,21 @@ class Trip:
     id: str = field(default="")
 
     def __post_init__(self):
+        # Date range wins over the days field when both dates are valid;
+        # an end before the start is clamped to the start (1 day).
+        try:
+            start = datetime.fromisoformat(self.start_date).date() \
+                if self.start_date else None
+            end = datetime.fromisoformat(self.end_date).date() \
+                if self.end_date else None
+        except ValueError:
+            start = end = None
+            self.start_date = self.end_date = ""
+        if start and end:
+            if end < start:
+                end = start
+                self.end_date = end.isoformat()
+            self.days = (end - start).days + 1
         self.days = max(1, min(30, int(self.days or 3)))
         self.budget_usd = max(0.0, float(self.budget_usd or 0))
         self.travellers = max(1, min(20, int(self.travellers or 1)))
@@ -197,8 +213,123 @@ def packing_list(trip: Trip) -> list[str]:
         items.append("daypack + refillable bottle")
     if trip.days >= 5:
         items.append("laundry bag + mini detergent")
+    outlook = weather_outlook(trip)
+    highs = [w["high_c"] for w in outlook] or [20]
+    if max(highs) >= 27:
+        items += ["sunscreen + hat", "light breathable clothes"]
+    if min(highs) <= 12:
+        items += ["warm coat + gloves", "thermal layer"]
+    if any("shower" in w["label"] for w in outlook):
+        items.append("compact umbrella / rain jacket")
     return items
 
+
+def hotel_suggestions(trip: Trip) -> list:
+    """Stay suggestions sized to the lodging share of the budget.
+
+    Names are descriptive examples, not real listings; nightly figures are
+    estimates derived from the budget, never live prices.
+    """
+    guide = city_guide(trip.city)
+    areas = guide.get("areas") or ["City centre"]
+    rooms = max(1, (trip.travellers + 1) // 2)
+    lodging_per_night = trip.budget_usd * 0.38 / max(1, trip.days)
+    tiers = [
+        ("🏠", "Cosy guesthouse", 0.55, 8.4, "Simple, friendly, breakfast often included"),
+        ("🏨", "Central classic hotel", 0.85, 8.8, "Walk to the main sights, reliable comfort"),
+        ("🛎️", "Boutique comfort stay", 1.15, 9.1, "Character rooms, quieter street, great coffee"),
+        ("🌟", "Splurge landmark hotel", 1.7, 9.4, "The special-occasion pick with a view"),
+    ]
+    hotels = []
+    for i, (icon, kind, factor, score, blurb) in enumerate(tiers):
+        nightly = max(18.0, round(lodging_per_night * factor / rooms))
+        hotels.append({
+            "icon": icon, "name": f"{trip.city} {kind}",
+            "area": areas[i % len(areas)],
+            "nightly_usd": nightly, "rooms": rooms,
+            "total_usd": nightly * rooms * trip.days,
+            "score": score, "blurb": blurb,
+            "fits_budget": nightly * rooms <= lodging_per_night * 1.05,
+        })
+    return hotels
+
+
+def _seed(city: str) -> int:
+    return sum(ord(c) * (i + 3) for i, c in enumerate(city.lower()))
+
+def flight_suggestions(trip: Trip) -> list:
+    """Example flight options sized to the transport share; estimates only."""
+    base = max(60.0, trip.budget_usd * 0.28)
+    seed = _seed(trip.city)
+    opts = [
+        ("🛫", "Budget carrier · early departure", 0.72, "06:40", 0),
+        ("✈️", "National carrier · midday, bags included", 1.0, "12:15", 0),
+        ("🌙", "Evening flight · extra legroom", 1.35, "19:30", 1),
+    ]
+    out = []
+    for i, (icon, name, factor, dep, stops) in enumerate(opts):
+        price = round(base * factor / max(1, trip.travellers))
+        hours = 1.5 + (seed + i * 7) % 55 / 10
+        out.append({"icon": icon, "name": name, "depart": dep,
+                    "duration_h": round(hours, 1), "stops": stops,
+                    "price_usd": price,
+                    "total_usd": price * trip.travellers,
+                    "fits_budget": price * trip.travellers <= base * 1.05})
+    return out
+
+def weather_outlook(trip: Trip) -> list:
+    """Seasonal estimate per day (not a live forecast)."""
+    seed = _seed(trip.city)
+    month = 6
+    if trip.start_date:
+        try:
+            month = datetime.fromisoformat(trip.start_date).month
+        except ValueError:
+            pass
+    seasonal = [6, 8, 12, 16, 21, 26, 29, 28, 24, 18, 12, 7][month - 1]
+    conds = [("☀️", "Sunny"), ("🌤️", "Mostly sunny"), ("⛅", "Partly cloudy"),
+             ("🌦️", "Light showers"), ("☀️", "Clear")]
+    out = []
+    for d in range(1, trip.days + 1):
+        temp = seasonal + ((seed + d * 13) % 7) - 3
+        icon, label = conds[(seed + d) % len(conds)]
+        out.append({"day": d, "icon": icon, "label": label,
+                    "high_c": temp, "low_c": temp - 7})
+    return out
+
+def route_points(trip: Trip) -> list:
+    """Stylised day-by-day route points for the hand-drawn map."""
+    guide = city_guide(trip.city)
+    sights = guide["sights"]
+    seed = _seed(trip.city)
+    pts = []
+    for d in range(1, trip.days + 1):
+        x = 8 + (84 * (d - 1) / max(1, trip.days - 1) if trip.days > 1 else 42)
+        y = 30 + ((seed + d * 29) % 45)
+        pts.append({"day": d, "label": sights[(d - 1) % len(sights)],
+                    "x": round(x, 1), "y": y})
+    return pts
+
+def practical_info(trip: Trip) -> dict:
+    guide = city_guide(trip.city)
+    return {
+        "visa": "Visa rules depend on your passport — check the official "
+                "consulate / e-visa page for "
+                + (guide["country"] or trip.city)
+                + " before booking. Many travellers need only a passport "
+                  "valid 6+ months; this is general guidance, not a ruling.",
+        "transport": ["Airport → centre: shuttle/train is usually cheapest; "
+                      "agree taxi fares or use the official rank.",
+                      "Get a multi-day transit pass if you ride 3+ times a day.",
+                      "Walk the old centre; save rides for hills and late nights."],
+        "emergency": ["Emergency: 112 works across Europe and many other "
+                      "countries; 911 in North America — confirm the local "
+                      "number on arrival.",
+                      "Keep a photo of your passport + hotel address offline.",
+                      "Travel insurance with medical cover is strongly advised."],
+        "food": guide["food"], "sights": guide["sights"],
+        "areas": guide["areas"], "currency": guide["currency"],
+    }
 
 def plan_trip(trip: Trip) -> dict:
     guide = city_guide(trip.city)
@@ -210,6 +341,11 @@ def plan_trip(trip: Trip) -> dict:
         "per_day_usd": per_day,
         "per_person_per_day_usd": round(per_day / trip.travellers, 2),
         "budget": budget_breakdown(trip),
+        "hotels": hotel_suggestions(trip),
+        "flights": flight_suggestions(trip),
+        "weather": weather_outlook(trip),
+        "route": route_points(trip),
+        "practical": practical_info(trip),
         "days_plan": day_plan(trip),
         "packing": packing_list(trip),
         "note": "Budget split is a rule of thumb, not live prices; "
